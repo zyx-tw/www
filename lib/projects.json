@@ -342,7 +342,7 @@
     "name": "Carrel",
     "year": 2026,
     "href": "https://carrel.winlab.tw",
-    "code": "https://github.com/NYCU-WinLab/carrel",
+    "code": "https://github.com/zyx-tw/carrel",
     "purpose": "lab machines, asked for in words",
     "intro": [
       "A carrel is the desk a library sets aside for one graduate student. Carrel gives every WinLab member their own corner of the lab's Proxmox VE cluster.",
