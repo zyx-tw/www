@@ -1,9 +1,8 @@
 /**
- * The decode timing that the page's characters share: the home's mark
- * (lib/ascii-mark.ts) and the works window's frame (lib/ascii-frame.ts)
- * resolve on it. A frontier crosses from left to right, each column a little
- * early or late, each cell a little more, and cells about to resolve flicker
- * through random glyphs.
+ * The decode timing of the page's own characters: the home's mark
+ * (lib/ascii-mark.ts) resolves on it. A frontier crosses from left to right,
+ * each column a little early or late, each cell a little more, and cells
+ * about to resolve flicker through random glyphs.
  */
 export const ART = {
   /** Milliseconds for the frontier to cross from the first column to the last. */

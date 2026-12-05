@@ -14,7 +14,7 @@ import {
 import type { Project } from "@/lib/projects"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
 
-/** How long each project stays in the window while the rotation runs. */
+/** How long each project stays on stage while the rotation runs. */
 const ADVANCE_MS = 3200
 
 /** How long rotation stays paused after the pointer or focus leaves a row. */
@@ -36,19 +36,15 @@ function usePageVisible() {
 
 type Showcase = {
   projects: Project[]
-  /** The project in the window, marked in the list. */
+  /** The project on stage, marked in the list. */
   active: number
-  /** A row is hovered or focused, or the window was tapped: show color. */
-  decoded: boolean
-  /** Bumped on every hover, focus or tap, so the window replays its decode. */
-  engagement: number
   engage: (index: number) => void
   release: (index: number) => void
-  /** Touch screens have no hover: a tap on the window decodes and pauses. */
+  /** Touch screens have no hover: a tap on the picture pauses. */
   toggleHold: () => void
   /**
    * The list picks by scroll position: show this project and stop rotating.
-   * `null` hands the window back to the rotation.
+   * `null` hands the stage back to the rotation.
    */
   point: (index: number | null) => void
 }
@@ -62,10 +58,10 @@ export function useShowcase() {
 }
 
 /**
- * Shared state for the works page's project window and list. The window
- * advances to the next project every ADVANCE_MS; hovering or focusing a row
- * (or tapping the window on touch screens) takes over, pauses the rotation and
- * decodes the window to color. Leaving hands control back after RESUME_MS.
+ * Shared state for the works page's picture and list. The stage advances to
+ * the next project every ADVANCE_MS; hovering or focusing a row (or tapping
+ * the picture on touch screens) takes over and pauses the rotation. Leaving
+ * hands control back after RESUME_MS.
  * Hidden tabs pause, and reduced motion never advances on its own. Where the
  * list picks by scroll position (`point`), the rotation stays off.
  */
@@ -81,14 +77,13 @@ export function Showcase({
   const [held, setHeld] = useState(false)
   const [resuming, setResuming] = useState(false)
   const [pointed, setPointed] = useState(false)
-  const [engagement, setEngagement] = useState(0)
   const engagedRef = useRef<number | null>(null)
   const heldRef = useRef(false)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  // One timeout per project in the window, so every project, including one a
+  // One timeout per project on stage, so every project, including one a
   // visitor just left, gets the full ADVANCE_MS.
   const paused = engaged !== null || held || resuming || pointed
   const reducedMotion = useReducedMotion()
@@ -106,7 +101,6 @@ export function Showcase({
   const hold = useCallback(() => {
     clearTimeout(timer.current)
     setResuming(false)
-    setEngagement((value) => value + 1)
   }, [])
 
   const letGo = useCallback(() => {
@@ -158,24 +152,12 @@ export function Showcase({
     () => ({
       projects,
       active,
-      decoded: engaged !== null || held,
-      engagement,
       engage,
       release,
       toggleHold,
       point,
     }),
-    [
-      projects,
-      active,
-      engaged,
-      held,
-      engagement,
-      engage,
-      release,
-      toggleHold,
-      point,
-    ]
+    [projects, active, engage, release, toggleHold, point]
   )
 
   return <ShowcaseContext value={value}>{children}</ShowcaseContext>

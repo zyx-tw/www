@@ -4,7 +4,7 @@ import { column, enterRow, page } from "@/lib/layout"
 import { Hero, HeroTitle } from "@/components/hero"
 import { ProjectsJsonLd } from "@/components/json-ld"
 import { ProjectList } from "@/components/project-list"
-import { ProjectWindow } from "@/components/project-window"
+import { ProjectObject } from "@/components/project-object"
 import { Showcase } from "@/components/showcase"
 import { PROJECT } from "@/lib/copy"
 import { projects } from "@/lib/projects"
@@ -17,12 +17,12 @@ export const dynamic = "force-static"
 export default function ProjectPage() {
   return (
     // The picture keeps the capture's aspect ratio at every viewport size.
-    // Below lg the page is one column: title, window, list; the left
-    // column's box is gone there (`contents`) and `order` puts the window
+    // Below lg the page is one column: title, picture, list; the left
+    // column's box is gone there (`contents`) and `order` puts the picture
     // between its two children.
     //
     // From lg the list is the left column and scrolls with the page, while
-    // the window and the pointer stay at the middle of the screen: their cell
+    // the picture and the pointer stay at the middle of the screen: their cell
     // is as tall as the screen, sticks to the top, and centres them. The list
     // is a wheel under that pointer (project-list.tsx) and leads with half a
     // screen of space, so the first row starts on the pointer. The title is for screen readers only there:
@@ -54,7 +54,7 @@ export default function ProjectPage() {
           >
             {"\u2192"}
           </span>
-          <ProjectWindow className={cn("w-full", enterRow(2))} />
+          <ProjectObject className={cn("w-full max-w-80", enterRow(2))} />
         </div>
       </Showcase>
     </main>
