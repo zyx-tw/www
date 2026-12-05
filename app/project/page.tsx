@@ -4,7 +4,7 @@ import { column, enterRow, page } from "@/lib/layout"
 import { Hero, HeroTitle } from "@/components/hero"
 import { ProjectsJsonLd } from "@/components/json-ld"
 import { ProjectList } from "@/components/project-list"
-import { ProjectObject } from "@/components/project-object"
+import { ShowcaseObject } from "@/components/project-object"
 import { Showcase } from "@/components/showcase"
 import { PROJECT } from "@/lib/copy"
 import { projects } from "@/lib/projects"
@@ -54,7 +54,7 @@ export default function ProjectPage() {
           >
             {"\u2192"}
           </span>
-          <ProjectObject className={cn("w-full max-w-80", enterRow(2))} />
+          <ShowcaseObject className={cn("w-full", enterRow(2))} />
         </div>
       </Showcase>
     </main>

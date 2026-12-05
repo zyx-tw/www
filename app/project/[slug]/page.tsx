@@ -6,6 +6,7 @@ import { column, enterRow, page } from "@/lib/layout"
 
 import { Hero, HeroTitle } from "@/components/hero"
 import { DiagramFigure } from "@/components/figure-diagram"
+import { ProjectObject } from "@/components/project-object"
 import { ProjectPicture } from "@/components/project-picture"
 import { Rows } from "@/components/rows"
 import { findProject, projectPath, projects } from "@/lib/projects"
@@ -86,12 +87,7 @@ export default async function Project({
         className="pb-10"
       />
 
-      {/* The capture is 1440x1080, so the box keeps 4:3 before it loads. */}
-      <ProjectPicture
-        src={project.preview.image}
-        focus={project.preview.focus}
-        className={enterRow(3)}
-      />
+      <ProjectObject slug={project.slug} className={enterRow(3)} />
 
       <div className="mt-10 flex max-w-2xl flex-col gap-y-5">
         {project.intro.map((paragraph, index) => (
