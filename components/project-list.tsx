@@ -9,7 +9,7 @@ import { enterRow } from "@/lib/layout"
 import { useShowcase } from "@/components/showcase"
 import { projectPath } from "@/lib/projects"
 
-// The lg breakpoint, where the list becomes the column beside the window.
+// The lg breakpoint, where the list becomes the column beside the picture.
 const WIDE = "(min-width: 64rem)"
 
 // Put on the page's scroller while the list picks by scroll position, so the
@@ -23,21 +23,21 @@ function subscribeWide(onChange: () => void) {
 }
 
 /**
- * One row per project. The project in the window is marked, as the map
+ * One row per project. The project on stage is marked, as the map
  * marks the name pointed at. A row opens the project's own page
  * (/project/<slug>), which links out.
  *
- * Below lg the window sits above the list and each row adds its purpose in
+ * Below lg the picture (project-object.tsx) sits above the list and each row adds its purpose in
  * muted text on the right, wrapping below the name when both do not fit;
  * phones show the names alone. Hovering a row or focusing its link from the
- * keyboard puts that project in the window.
+ * keyboard puts that project on stage.
  *
- * From lg the list is the left column beside the window, whose title bar
- * carries the purpose, so the rows are names alone; the purpose stays for
+ * From lg the list is the left column beside the picture, which has the
+ * purpose under it, so the rows are names alone; the purpose stays for
  * screen readers. There the list is a wheel: the page's pointer stays at the
  * middle of the screen (app/project/page.tsx), the first row starts on it,
  * and scrolling brings each row to it in turn. The row on the pointer is the
- * one in the window; the cursor picks nothing. Half a screen of space, less
+ * one on stage; the cursor picks nothing. Half a screen of space, less
  * half a row, before the first row and after the last lets both reach the
  * pointer.
  */
