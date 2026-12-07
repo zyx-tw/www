@@ -10,7 +10,7 @@ import type { LegalDoc } from "@/lib/legal"
  */
 export const PRIVACY: LegalDoc = {
   title: "Privacy",
-  updated: "2026-11-26",
+  updated: "2026-12-07",
   sections: [
     {
       heading: "What this covers",
@@ -65,7 +65,7 @@ export const PRIVACY: LegalDoc = {
         ],
         [
           {
-            text: "Where you sign in with Google, a site asks only for your name, email address and profile picture, uses them only to sign you in, and follows the ",
+            text: "Where you sign in with Google or GitHub, a site asks only for your name, email address and profile picture, and uses them only to sign you in. What comes from Google follows the ",
           },
           {
             text: "Google API Services User Data Policy",
