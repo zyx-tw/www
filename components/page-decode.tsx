@@ -22,6 +22,11 @@ const ROW = 25
 /** Milliseconds to scramble the page before leaving it. */
 export const OUT = 200
 /**
+ * Out gives up after this and shows the page whole again, for a navigation
+ * that never replaces the page (it failed, or led back to the same page).
+ */
+const GIVE_UP = 4000
+/**
  * Dispatched on the document as the page starts to scramble out, for what
  * draws its own characters (the home's mark) to scramble with it over OUT.
  */
@@ -34,6 +39,8 @@ const WIDE_GLYPH = 2
 type Line = {
   node: Text
   text: string
+  /** What the effect last wrote into node, to tell its writes from others. */
+  drawn: string
   chars: string[]
   kinds: number[]
   delay: number
@@ -77,6 +84,7 @@ function collect(main: HTMLElement): Line[] {
     lines.push({
       node: text,
       text: text.data,
+      drawn: text.data,
       chars,
       kinds,
       delay: Number(row ?? 0) * ROW,
@@ -98,6 +106,28 @@ function draw(line: Line, resolved: number) {
     }
   }
   return out
+}
+
+/**
+ * Takes the node's text as the line's final text when someone else (React,
+ * after hydration or a state change) wrote it since the effect last did, so
+ * the effect never puts back text that is out of date.
+ */
+function adopt(line: Line) {
+  const data = line.node.data
+  if (data === line.drawn) return
+  line.text = data
+  line.chars = Array.from(data)
+  line.kinds = line.chars.map((char) =>
+    !LETTER.test(char) ? KEEP : WIDE_CHAR.test(char) ? WIDE_GLYPH : NARROW_GLYPH
+  )
+  line.step = Math.min(STEP, LONGEST / Math.max(1, line.chars.length))
+  line.drawn = data
+}
+
+function write(line: Line, data: string) {
+  line.node.data = data
+  line.drawn = data
 }
 
 /**
@@ -125,10 +155,19 @@ function play(
     const tick = Math.floor(elapsed / STEP)
     const reroll = tick !== lastTick
     lastTick = tick
+    if (direction === "out" && elapsed > GIVE_UP) {
+      for (const line of lines) {
+        adopt(line)
+        write(line, line.text)
+      }
+      main.removeAttribute("aria-busy")
+      return
+    }
     // Out runs until the next page replaces this one, even on its first
     // frame, where every line is still whole.
     let running = direction === "out"
     lines.forEach((line, index) => {
+      adopt(line)
       const length = line.chars.length
       let resolved: number
       if (direction === "in") {
@@ -138,13 +177,13 @@ function play(
         resolved = Math.ceil(length * Math.max(0, 1 - elapsed / OUT))
       }
       if (resolved >= length) {
-        if (resolvedAt[index] !== length) line.node.data = line.text
+        if (resolvedAt[index] !== length) write(line, line.text)
         resolvedAt[index] = length
         return
       }
       running = true
       if (reroll || resolvedAt[index] !== resolved) {
-        line.node.data = draw(line, resolved)
+        write(line, draw(line, resolved))
         resolvedAt[index] = resolved
       }
     })
@@ -166,7 +205,10 @@ function play(
   return () => {
     cancelAnimationFrame(raf)
     main.removeAttribute("aria-busy")
-    for (const line of lines) line.node.data = line.text
+    for (const line of lines) {
+      adopt(line)
+      write(line, line.text)
+    }
   }
 }
 
