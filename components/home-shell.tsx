@@ -205,6 +205,9 @@ export function HomeShell({
       event.preventDefault()
       close()
     } else if (event.key === "Enter") {
+      // The Enter that picks an input method's candidate is not a command.
+      // Safari sends it with isComposing false; keyCode 229 still marks it.
+      if (event.nativeEvent.isComposing || event.keyCode === 229) return
       event.preventDefault()
       run(input)
       setInput("")
