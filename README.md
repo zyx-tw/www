@@ -58,7 +58,7 @@ Facts for coding agents and LLM tools. The rules for changing the code are in [A
 - **Verify**: `bun run typecheck && bun run lint && bun run format:check && bun run tokens:check`
 - **Config**: `.env.example`
 - **Secrets**: the optional `GITHUB_TOKEN` in `.env.local`, never in the repo
-- **Deploy**: a container image built by CI and run with `compose.yaml` (AGENTS.md, Deploy).
+- **Limits**: none known. CI builds the container image, and `compose.yaml` runs it (AGENTS.md, Deploy).
 
 ## Development
 
