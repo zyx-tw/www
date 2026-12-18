@@ -7,7 +7,11 @@ import { MAP } from "@/lib/copy"
 import { systemPath, systems } from "@/lib/map"
 import { pageMetadata } from "@/lib/site"
 
-export const metadata = pageMetadata({ title: MAP.page, path: "/map" })
+export const metadata = pageMetadata({
+  title: MAP.page,
+  path: "/map",
+  description: MAP.english,
+})
 
 export const dynamic = "force-static"
 

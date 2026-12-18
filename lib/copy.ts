@@ -29,9 +29,9 @@ export const DEVICE = { title: "設備" } as const
 
 export const MAP = {
   title: "地圖",
-  /** The nav's name for the map, and its line for readers of English. */
+  /** The nav's name for the map, and its description in English. */
   page: "Writing",
-  english: "In Traditional Chinese",
+  english: "Notes on how I work with Claude Code, written in Chinese.",
   planned: "規劃中",
   after: "先讀",
   systems: "星系",
