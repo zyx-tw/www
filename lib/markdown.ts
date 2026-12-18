@@ -91,7 +91,7 @@ function linked(value: string, href?: string) {
 }
 
 export function homeMarkdown() {
-  return markdownDocument({ title: SITE_NAME, path: "/" }, [
+  return markdownDocument({ title: HOME.name, path: "/" }, [
     `# ${text(HOME.title)}`,
     text(HOME.lead),
     HOME.proof

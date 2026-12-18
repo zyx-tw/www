@@ -128,7 +128,7 @@ function complete(input: string) {
 }
 
 /**
- * A small shell at the foot of the home, clear of the mark. It has already
+ * A small shell at the foot of the home, under the mark. It has already
  * run `ls`, so every page is there as a link with how much is under it; a
  * click follows one. "/" or a click on the shell takes the keyboard, a few
  * commands answer, and Escape or `exit` gives the keyboard back.
@@ -239,7 +239,7 @@ export function HomeShell({
   return (
     <section
       aria-label="Shell"
-      className="shell-dock pointer-events-auto fixed corner-left z-10 max-w-xl font-mono text-body"
+      className="pointer-events-auto relative z-10 mt-auto max-w-xl font-mono text-body"
       onPointerDown={(event) => {
         // A link is followed; anywhere else on the shell takes the keyboard.
         if ((event.target as Element).closest("a")) return

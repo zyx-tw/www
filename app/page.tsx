@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 import { enterRow } from "@/lib/layout"
 
 import { HomeShell } from "@/components/home-shell"
+import { MARK_SLOT } from "@/components/home-mark"
 import { HOME } from "@/lib/copy"
 import { systems } from "@/lib/map"
 import { hosts } from "@/lib/hosts"
@@ -25,8 +26,8 @@ export const dynamic = "force-static"
 // first, absolute because a layout's title template skips the page in its
 // own segment.
 export const metadata = {
-  ...pageMetadata({ path: "/" }),
-  title: { absolute: `Loki, 詹詠翔 | ${SITE_NAME}` },
+  ...pageMetadata({ title: HOME.name, path: "/" }),
+  title: { absolute: `${HOME.name} | ${SITE_NAME}` },
 }
 
 const PROOF_LINK =
@@ -40,10 +41,10 @@ const PROOF_LINK =
  */
 export default function Home() {
   return (
-    <main className="pointer-events-none fixed inset-0">
+    <main className="pointer-events-none flex min-h-svh flex-col px-(--gutter) pt-24 pb-16 lg:pt-44">
       <section
         aria-labelledby="home-title"
-        className="pointer-events-auto absolute top-24 corner-left max-w-xl pr-(--gutter) lg:top-44 lg:w-1/2"
+        className="pointer-events-auto max-w-xl lg:w-1/2"
       >
         <h1
           id="home-title"
@@ -81,6 +82,13 @@ export default function Home() {
           ))}
         </ul>
       </section>
+      {/* The mark's place: under the lead on a phone, the right half of a
+          wide screen. HomeMark covers it. */}
+      <div
+        id={MARK_SLOT}
+        aria-hidden
+        className="my-5 h-48 shrink-0 lg:fixed lg:inset-y-0 lg:right-0 lg:my-0 lg:h-full lg:w-1/2"
+      />
       <HomeShell counts={COUNTS} />
     </main>
   )

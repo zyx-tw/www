@@ -5,6 +5,8 @@
  */
 export const HOME = {
   title: "Loki, 詹詠翔.",
+  /** His name for titles and share cards. */
+  name: "Loki, 詹詠翔",
   /** Who he is in one line: the home's lead and the site's description. */
   lead: "I build infrastructure that people and AI agents both operate: lab clouds, portals and observability. CS master's student at NYCU WinLab.",
   /**

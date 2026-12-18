@@ -354,7 +354,7 @@
         "title": "Ask for a machine",
         "body": [
           "The member says what the machine is for. The agent picks an image and a size, calls one tool and waits for the answer.",
-          "The answer comes when the machine is ready to use: it has booted, initialized and answered over SSH. In our own test that took 29 seconds. The agent writes the SSH alias into the member's config, so the next line just works."
+          "The answer comes when the machine is ready to use: it has booted, initialized and answered over SSH. The agent writes the SSH alias into the member's config, so the next line just works."
         ],
         "figure": {
           "kind": "diagram",
@@ -714,7 +714,7 @@
       {
         "title": "In numbers",
         "body": [
-          "Carrel has run the lab's machines since October 2026. These are from its public status page on 2026-11-12."
+          "Carrel has run the lab's machines since October 2026. The cluster figures are from its public status page on 2026-11-12, and the use from its usage report on 2026-12-18."
         ],
         "points": [
           {
@@ -723,7 +723,7 @@
           },
           {
             "term": "In use",
-            "text": "30 machines for 11 accounts."
+            "text": "70 machines for 18 accounts."
           },
           {
             "term": "Tools",
