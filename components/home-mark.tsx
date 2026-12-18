@@ -59,7 +59,7 @@ function weekdayInk(dark: boolean) {
  * home, and the mark is built once and kept, so coming back to the home
  * builds nothing. It decodes in each time, and scrambles out with the page
  * when a link leaves the home. Without WebGL the home is the stars alone.
- * Decorative: the page's heading names the site.
+ * Decorative: the page's heading names him.
  */
 export function HomeMark() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -154,7 +154,9 @@ export function HomeMark() {
       ref={ref}
       aria-hidden
       className={cn(
-        "fixed inset-0 size-full touch-pinch-zoom font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab",
+        // Under the home's lead on a phone, clear of the shell at its foot;
+        // the right half of a wide screen, beside the lead.
+        "fixed top-1/2 left-0 h-1/4 w-full touch-pinch-zoom font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab lg:top-0 lg:left-1/2 lg:h-full lg:w-1/2",
         !home && "hidden"
       )}
     />

@@ -7,7 +7,6 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { fontVariables } from "@/lib/fonts"
 
 import { SiteJsonLd } from "@/components/json-ld"
-import { NextPageDecode } from "@/components/page-decode-next"
 import { HomeMark } from "@/components/home-mark"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -78,7 +77,6 @@ export default async function RootLayout({
         <SiteJsonLd />
         <TooltipProvider>
           <MotionProvider>
-            <NextPageDecode />
             <TvStatic />
             <MapSky />
             <HomeMark />
