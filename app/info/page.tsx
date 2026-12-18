@@ -7,6 +7,8 @@ import { SectionTitle } from "@/components/section-title"
 import { Hero, HeroTitle } from "@/components/hero"
 import { INFO, HOME } from "@/lib/copy"
 import { getGithubStatus } from "@/lib/github"
+import { hosts } from "@/lib/hosts"
+import { DEVICES } from "@/lib/room"
 import { FACTS, ME, SECTIONS, type Entry, type Fact } from "@/lib/resume"
 import { pageMetadata } from "@/lib/site"
 
@@ -31,8 +33,8 @@ export const dynamic = "force-static"
 const PAGE_FACTS: Fact[] = [
   ...FACTS.filter(({ href }) => href?.endsWith(".pdf")),
   ...FACTS.filter(({ href }) => !href?.endsWith(".pdf")),
-  { label: "Devices", value: "Every machine I run", href: "/device" },
-  { label: "Sites", value: "Every site under zyx.tw", href: "/site" },
+  { label: "Devices", value: `${DEVICES.length} machines`, href: "/device" },
+  { label: "Sites", value: `${hosts.length} sites`, href: "/site" },
 ]
 
 // The bio is row 3, then each fact.

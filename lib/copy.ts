@@ -31,7 +31,7 @@ export const MAP = {
   title: "地圖",
   /** The nav's name for the map, and its line for readers of English. */
   page: "Writing",
-  english: "Notes on how I work with Claude Code, in Chinese",
+  english: "Claude Code notes, in Chinese",
   planned: "規劃中",
   after: "先讀",
   systems: "星系",
