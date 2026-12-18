@@ -41,7 +41,7 @@ const PROOF_LINK =
  */
 export default function Home() {
   return (
-    <main className="pointer-events-none flex min-h-dvh flex-col px-(--gutter) pt-24 pb-16 lg:pt-44">
+    <main className="pointer-events-none flex min-h-svh flex-col px-(--gutter) pt-24 pb-16 lg:pt-44">
       <section
         aria-labelledby="home-title"
         className="pointer-events-auto max-w-xl lg:w-1/2"
@@ -87,7 +87,7 @@ export default function Home() {
       <div
         id={MARK_SLOT}
         aria-hidden
-        className="my-5 h-56 shrink-0 lg:fixed lg:inset-y-0 lg:right-0 lg:my-0 lg:h-full lg:w-1/2"
+        className="my-5 h-48 shrink-0 lg:fixed lg:inset-y-0 lg:right-0 lg:my-0 lg:h-full lg:w-1/2"
       />
       <HomeShell counts={COUNTS} />
     </main>
