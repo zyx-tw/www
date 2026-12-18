@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/section-title"
 import { Hero, HeroTitle } from "@/components/hero"
 import { INFO, HOME } from "@/lib/copy"
 import { getGithubStatus } from "@/lib/github"
-import { FACTS, ME, SECTIONS, type Entry } from "@/lib/resume"
+import { FACTS, ME, SECTIONS, type Entry, type Fact } from "@/lib/resume"
 import { pageMetadata } from "@/lib/site"
 
 export const metadata = pageMetadata({ title: INFO.title, path: "/info" })
@@ -23,14 +23,28 @@ export const dynamic = "force-static"
 // Every line enters as its own row, 25ms apart, as on Project: the title is
 // row 1, the counts row 2, then each fact, then each section's heading, its
 // entries and the fold for the rest, and the GitHub status last.
-const FIRST_FACT_ROW = 3
-let nextRow = FIRST_FACT_ROW + FACTS.length
+/**
+ * The facts as the page lists them: the CV first, then the rest, then the
+ * pages that are about him rather than his work. The PDF and the Markdown
+ * twin keep FACTS as it is.
+ */
+const PAGE_FACTS: Fact[] = [
+  ...FACTS.filter(({ href }) => href?.endsWith(".pdf")),
+  ...FACTS.filter(({ href }) => !href?.endsWith(".pdf")),
+  { label: "Devices", value: "Every machine I run", href: "/device" },
+  { label: "Sites", value: "Every site under zyx.tw", href: "/site" },
+]
+
+// The bio is row 3, then each fact.
+const FIRST_FACT_ROW = 4
+let nextRow = FIRST_FACT_ROW + PAGE_FACTS.length
 const SECTION_ROWS = SECTIONS.map(({ entries, more }) => {
   const heading = nextRow
   nextRow += 1 + entries.length + (more ? 1 : 0)
   return heading
 })
 const STATUS_ROW = nextRow
+const LEGAL_ROW = nextRow + 1
 
 const LINK =
   "terminal-link underline decoration-muted-foreground/40 underline-offset-4"
@@ -89,7 +103,7 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
                   <span
                     className={cn(
                       "whitespace-nowrap",
-                      author === ME && "text-foreground"
+                      author === ME && "font-medium text-foreground"
                     )}
                   >
                     {author}
@@ -132,12 +146,24 @@ export default async function InfoPage() {
             ))}
           </span>
         }
-        className="pb-25"
+        className="pb-10"
       />
+
+      {/* Who he is, in two sentences, before the facts. */}
+      <div
+        className={cn(
+          "max-w-measure mb-20 flex flex-col gap-y-3 text-pretty",
+          enterRow(3)
+        )}
+      >
+        {INFO.bio.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+      </div>
 
       {/* Facts: a muted label column, then the value. */}
       <dl className="flex flex-col gap-y-3">
-        {FACTS.map(({ label, value, href }, index) => (
+        {PAGE_FACTS.map(({ label, value, href }, index) => (
           <div
             key={label}
             className={cn("flex gap-x-5", enterRow(FIRST_FACT_ROW + index))}
@@ -193,6 +219,18 @@ export default async function InfoPage() {
       })}
 
       <GitLog data={status} className={cn("mt-20", enterRow(STATUS_ROW))} />
+
+      {/* Privacy and Terms cover every zyx.tw site; they live here rather
+          than in a corner of every page. */}
+      <p
+        className={cn(
+          "mt-20 flex gap-x-5 text-caption text-muted-foreground",
+          enterRow(LEGAL_ROW)
+        )}
+      >
+        <Value text="Privacy" href="/privacy" />
+        <Value text="Terms" href="/terms" />
+      </p>
     </main>
   )
 }

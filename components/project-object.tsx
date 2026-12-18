@@ -1,10 +1,10 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useRef } from "react"
+import { useEffect, useRef } from "react"
 
 import { cn } from "@/lib/utils"
 
-import { decodeText, LEAVE_EVENT, OUT } from "@/components/page-decode"
+import { LEAVE_EVENT, OUT } from "@/components/page-decode"
 import { useShowcase } from "@/components/showcase"
 import { PixelStage } from "@/lib/pixel-object"
 import { projectObject } from "@/lib/project-objects"
@@ -68,22 +68,7 @@ export function ProjectObject({
  */
 export function ShowcaseObject({ className }: { className?: string }) {
   const { projects, active, toggleHold } = useShowcase()
-  const reducedMotion = useReducedMotion()
-  const purposeRef = useRef<HTMLParagraphElement>(null)
   const project = projects[active]
-
-  // A new project's purpose decodes in. The first one decodes with the rest
-  // of the page.
-  const first = useRef(true)
-  useLayoutEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    const purpose = purposeRef.current
-    if (!purpose || reducedMotion) return
-    return decodeText(purpose)
-  }, [active, reducedMotion])
 
   return (
     <div
@@ -94,11 +79,7 @@ export function ShowcaseObject({ className }: { className?: string }) {
       }}
     >
       <ProjectObject slug={project?.slug} />
-      <p
-        ref={purposeRef}
-        key={active}
-        className="hidden text-muted-foreground lg:block"
-      >
+      <p key={active} className="hidden text-muted-foreground lg:block">
         {project?.purpose}
       </p>
     </div>

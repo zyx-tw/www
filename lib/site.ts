@@ -20,7 +20,7 @@ export { EMAIL }
 export const SITE_NAME = "zyx.tw"
 export const SITE_URL = site.url
 export const SITE_DESCRIPTION =
-  "Loki (詹詠翔), CS grad student at NYCU WinLab. Side projects, lab work and GitHub activity."
+  "Loki (詹詠翔) builds infrastructure that people and AI agents both operate: lab clouds, portals and observability. CS master's student at NYCU WinLab."
 
 export const SOCIAL = [
   { label: "GitHub", handle: "@zyx1121", href: "https://github.com/zyx1121" },

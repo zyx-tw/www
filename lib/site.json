@@ -11,8 +11,8 @@
     },
     {
       "path": "/project",
-      "label": "Project",
-      "tip": "Every project and its link",
+      "label": "Work",
+      "tip": "projects, newest first",
       "markdown": "/project.md",
       "summary": "every project with its purpose and link",
       "nav": true,
@@ -25,7 +25,6 @@
       "tip": "Every site under zyx.tw",
       "markdown": "/site.md",
       "summary": "every site under zyx.tw with what it is for",
-      "nav": true,
       "changeFrequency": "monthly",
       "priority": 0.7
     },
@@ -35,14 +34,13 @@
       "tip": "Every machine, as a Minecraft block",
       "markdown": "/device.md",
       "summary": "his machines as Minecraft blocks: system, parts, what runs on each and how they connect",
-      "nav": true,
       "changeFrequency": "monthly",
       "priority": 0.6
     },
     {
       "path": "/map",
-      "label": "Map",
-      "tip": "Every note, as a star chart",
+      "label": "Writing",
+      "tip": "notes on Claude Code, in Chinese",
       "markdown": "/map.md",
       "summary": "how Loki works with Claude Code: every note, with what to read first",
       "nav": true,
@@ -51,8 +49,8 @@
     },
     {
       "path": "/info",
-      "label": "Info",
-      "tip": "CV and GitHub status",
+      "label": "About",
+      "tip": "CV, papers and GitHub",
       "markdown": "/info.md",
       "summary": "his CV: facts, education, experience, publications, projects, awards and GitHub status",
       "nav": true,

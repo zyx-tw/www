@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { Cursor } from "@/components/shell"
@@ -23,11 +24,19 @@ const KEEP = 12
 
 const HOME = "/home/guest"
 
-/** Pages by the names `cd` and `ls` know them by. */
-const DIRS = PAGES.filter((page) => page.path !== "/").map((page) => ({
+/**
+ * Pages by the names `ls` lists and `cd` knows: the nav's pages by their
+ * labels, then the rest by their paths, which `cd` also takes for the nav's.
+ */
+const DIRS = PAGES.filter((page) => page.nav).map((page) => ({
+  name: page.label.toLowerCase(),
+  path: page.path,
+}))
+const ALIASES = PAGES.filter((page) => page.path !== "/").map((page) => ({
   name: page.path.slice(1),
   path: page.path,
 }))
+const PLACES = [...DIRS, ...ALIASES]
 
 type Shell = {
   out: (...lines: string[]) => void
@@ -62,7 +71,7 @@ const COMMANDS: Record<string, Command> = {
     run: ([to], sh) => {
       const name = (to ?? "").replace(/^\/|\/$/g, "")
       if (name === "" || name === "~" || name === ".") return
-      const dir = DIRS.find((d) => d.name === name)
+      const dir = PLACES.find((d) => d.name === name)
       if (!dir) return sh.out(`cd: no such file or directory: ${to}`)
       sh.go(dir.path)
     },
@@ -71,12 +80,12 @@ const COMMANDS: Record<string, Command> = {
     help: "print a file",
     run: ([file], sh) => {
       if (!file) return sh.out("usage: cat <file>")
-      if (file.replace(/\.md$/, "") === "info")
+      if (["about", "info"].includes(file.replace(/\.md$/, "")))
         return sh.out(
           "Loki, 詹詠翔.",
           ...FACTS.map((fact) => `${fact.label.padEnd(8)}${fact.value}`)
         )
-      if (DIRS.some((d) => d.name === file.replace(/\/$/, "")))
+      if (PLACES.some((d) => d.name === file.replace(/\/$/, "")))
         return sh.out(`cat: ${file}: Is a directory`)
       sh.out(`cat: ${file}: No such file or directory`)
     },
@@ -109,7 +118,7 @@ function complete(input: string) {
   if (parts.length === 2 && ["cd", "cat"].includes(parts[0]!)) {
     const names = [
       ...DIRS.map((d) => d.name),
-      ...(parts[0] === "cat" ? ["info.md"] : []),
+      ...(parts[0] === "cat" ? ["about.md"] : []),
     ]
     return names
       .filter((name) => name.startsWith(parts[1]!))
@@ -123,14 +132,15 @@ function complete(input: string) {
  * run `ls`, so every page is there as a link with how much is under it; a
  * click follows one. "/" or a click on the shell takes the keyboard, a few
  * commands answer, and Escape or `exit` gives the keyboard back.
- * `cd` follows a link, so the page scrambles out as with any other.
+ * `cd` goes through the router, as a link does.
  */
 export function HomeShell({
   counts,
 }: {
-  /** How much is under a page, by its name. */
+  /** How much is under a page, by its path. */
   counts: Record<string, number>
 }) {
+  const router = useRouter()
   const [input, setInput] = useState("")
   const [lines, setLines] = useState<Line[]>([
     { id: 0, kind: "in", text: "ls" },
@@ -178,14 +188,7 @@ export function HomeShell({
       ),
     clear: () => setLines([]),
     close,
-    go: (path) => {
-      // A real link, so PageDecode scrambles the page out before it leaves.
-      const link = document.createElement("a")
-      link.href = path
-      field.current?.parentElement?.append(link)
-      link.click()
-      link.remove()
-    },
+    go: (path) => router.push(path),
   }
 
   const run = (raw: string) => {
@@ -265,10 +268,10 @@ export function HomeShell({
                   <Link href={path} className="terminal-link">
                     {name}/
                   </Link>
-                  {counts[name] !== undefined && (
+                  {counts[path] !== undefined && (
                     <span className="text-muted-foreground">
                       {" "}
-                      {counts[name]}
+                      {counts[path]}
                     </span>
                   )}
                 </span>

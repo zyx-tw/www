@@ -93,7 +93,10 @@ function linked(value: string, href?: string) {
 export function homeMarkdown() {
   return markdownDocument({ title: SITE_NAME, path: "/" }, [
     `# ${text(HOME.title)}`,
-    "The home page is the zyx mark in 3D. The pages below have the rest.",
+    text(HOME.lead),
+    HOME.proof
+      .map(({ text: fact, href }) => `- ${linked(fact, href)}`)
+      .join("\n"),
     ["## Pages", pagesList()].join("\n\n"),
   ])
 }
@@ -356,6 +359,7 @@ export function aboutMarkdown(status: StatusData) {
   const github = link(`@${GITHUB_USER}`, `https://github.com/${GITHUB_USER}`)
   return markdownDocument({ title: INFO.title, path: "/info" }, [
     `# ${text(HOME.title)}`,
+    INFO.bio.map(text).join(" "),
     FACTS.map(
       ({ label, value, href }) => `- ${label}: ${linked(value, href)}`
     ).join("\n"),
