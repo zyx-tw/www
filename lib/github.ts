@@ -1,4 +1,9 @@
-import type { GhEvent, Heatmap, StatusData } from "@/lib/github-events"
+import {
+  describeEvent,
+  type GhEvent,
+  type Heatmap,
+  type StatusData,
+} from "@/lib/github-events"
 import { GITHUB_USER as USER } from "@/lib/profile"
 export const GH_API = "https://api.github.com"
 const GRAPHQL_URL = `${GH_API}/graphql`
@@ -34,6 +39,8 @@ const RELEVANT_TYPES = [
   "ReleaseEvent",
   "PublicEvent",
 ]
+
+const NOTABLE = /^(Merged|Opened|Released)\b/
 
 type RawEvent = GhEvent & { public?: boolean }
 
@@ -78,12 +85,15 @@ async function fetchEvents(): Promise<GhEvent[]> {
     if (matched) skipPushIds.add(push.id)
   }
 
+  // Only what he made happen: a PR opened or merged, an issue opened, a
+  // release. Labels, closes and pushes are mostly his agents' bookkeeping.
   const sorted = events
     .filter(
       (e) =>
         RELEVANT_TYPES.includes(e.type) &&
         e.public !== false &&
-        !skipPushIds.has(e.id)
+        !skipPushIds.has(e.id) &&
+        NOTABLE.test(describeEvent(e).text)
     )
     .sort(
       (a, b) =>
@@ -98,7 +108,7 @@ async function fetchEvents(): Promise<GhEvent[]> {
       seenRepos.add(e.repo.name)
       return true
     })
-    .slice(0, 5)
+    .slice(0, 3)
     .map((e) => ({
       id: e.id,
       type: e.type,

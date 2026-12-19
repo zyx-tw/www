@@ -13,7 +13,7 @@ const LINK =
 
 /**
  * Info's GitHub status as terminal output: `git log` with one line per
- * recent event in Info's columns (when, what, where), then the year's
+ * recent event (merged, opened or released) in Info's columns (when, what, where), then the year's
  * contributions as a character heatmap.
  */
 export function GitLog({
@@ -43,8 +43,11 @@ export function GitLog({
             >
               {timeAgo(event.created_at)}
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
-              <span>{describeEvent(event).text}</span>
+            {/* One line: what he did, then where, as "merged zyx-tw/www". */}
+            <div className="flex min-w-0 flex-1 gap-x-3">
+              <span className="shrink-0">
+                {describeEvent(event).text.split(" ")[0]!.toLowerCase()}
+              </span>
               <span className="min-w-0 truncate text-muted-foreground">
                 <a
                   href={`https://github.com/${event.repo.name}`}
@@ -74,8 +77,8 @@ export function GitLog({
               @{data.user}
             </a>
             <span className="tabular-nums">
-              {data.heatmap.totalContributions.toLocaleString("en-US")}{" "}
-              contributions this year
+              {data.heatmap.totalContributions.toLocaleString("en-US")} this
+              year
             </span>
           </p>
         </>
