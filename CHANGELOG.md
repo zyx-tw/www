@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.0](https://github.com/zyx-tw/www/compare/v0.0.1...v0.1.0) (2026-12-19)
+
+
+### Features
+
+* **home:** the logo, the mark and ls, on one frame ([#271](https://github.com/zyx-tw/www/issues/271)) ([bece023](https://github.com/zyx-tw/www/commit/bece023ba5e1216d77371882dcfac1757db6995c)), closes [#265](https://github.com/zyx-tw/www/issues/265)
+* **info:** a leaner About page ([#274](https://github.com/zyx-tw/www/issues/274)) ([aa3cf10](https://github.com/zyx-tw/www/commit/aa3cf108c191d7f4b92dca820aed2aa79f2f1a32))
+* lead with who Loki is, and rename the nav to Work, Writing and About ([#266](https://github.com/zyx-tw/www/issues/266)) ([154944e](https://github.com/zyx-tw/www/commit/154944ed72afb39f6a4109207b06581184f2c96f))
+
+
+### Bug fixes
+
+* **corners:** fill Safari's bars behind the edge fade on iPhone ([#272](https://github.com/zyx-tw/www/issues/272)) ([870d029](https://github.com/zyx-tw/www/commit/870d0295322f105a21789f7fe0d1ed50ffd73a81))
+* drop the fixed footer and let the header scroll away ([#273](https://github.com/zyx-tw/www/issues/273)) ([17eee57](https://github.com/zyx-tw/www/commit/17eee57ed2748add9d274be0bb515e3c497fb2fc))
+* **home:** scroll on short screens, and drop Carrel's unrecorded 29 seconds ([#268](https://github.com/zyx-tw/www/issues/268)) ([51e65b4](https://github.com/zyx-tw/www/commit/51e65b421209dc8993e95b91ba4357da2314be37))
+* **home:** take the lead and proof lines off the screen again ([#270](https://github.com/zyx-tw/www/issues/270)) ([5b9b0c4](https://github.com/zyx-tw/www/commit/5b9b0c4e0a20324da80582870860bccd3391017c)), closes [#265](https://github.com/zyx-tw/www/issues/265)
+* **projects:** drop Carrel's code link, its source repository goes private ([#275](https://github.com/zyx-tw/www/issues/275)) ([9dce329](https://github.com/zyx-tw/www/commit/9dce3297bb7070b204ca72313ff1df5f19e6d397))
+
 ## [0.0.1](https://github.com/zyx-tw/www/compare/v0.0.1...v0.0.1) (2026-12-10)
 
 
