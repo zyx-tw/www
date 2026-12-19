@@ -52,42 +52,6 @@ function weekdayInk(dark: boolean) {
   return WEEKDAY_INK[dark ? "dark" : "light"][new Date().getDay()]!
 }
 
-/** The element on the home that the mark covers: lib/layout places it. */
-export const MARK_SLOT = "home-mark-slot"
-
-/**
- * Keeps the canvas over the home's slot: the same box, fixed where the slot
- * is fixed and scrolling with the page where it is not.
- */
-function useSlot(
-  ref: React.RefObject<HTMLCanvasElement | null>,
-  home: boolean
-) {
-  useEffect(() => {
-    const canvas = ref.current
-    const slot = document.getElementById(MARK_SLOT)
-    if (!home || !canvas || !slot) return
-    const place = () => {
-      const box = slot.getBoundingClientRect()
-      const fixed = getComputedStyle(slot).position === "fixed"
-      canvas.style.position = fixed ? "fixed" : "absolute"
-      canvas.style.left = `${box.left + (fixed ? 0 : window.scrollX)}px`
-      canvas.style.top = `${box.top + (fixed ? 0 : window.scrollY)}px`
-      canvas.style.width = `${box.width}px`
-      canvas.style.height = `${box.height}px`
-    }
-    place()
-    const sizes = new ResizeObserver(place)
-    sizes.observe(slot)
-    sizes.observe(document.body)
-    window.addEventListener("resize", place)
-    return () => {
-      sizes.disconnect()
-      window.removeEventListener("resize", place)
-    }
-  }, [ref, home])
-}
-
 /**
  * The zyx mark in characters, swaying slowly over the stars; a drag on it
  * turns it and throws it (lib/ascii-mark.ts). It lives in the root layout
@@ -95,7 +59,7 @@ function useSlot(
  * home, and the mark is built once and kept, so coming back to the home
  * builds nothing. It decodes in each time, and scrambles out with the page
  * when a link leaves the home. Without WebGL the home is the stars alone.
- * Decorative: the page's heading names him.
+ * Decorative: the page's heading names the site.
  */
 export function HomeMark() {
   const ref = useRef<HTMLCanvasElement>(null)
@@ -178,8 +142,6 @@ export function HomeMark() {
     }
   }, [home])
 
-  useSlot(ref, home)
-
   // The mark goes with the layout, not with a page.
   useEffect(() => () => stop.current(), [])
 
@@ -192,9 +154,7 @@ export function HomeMark() {
       ref={ref}
       aria-hidden
       className={cn(
-        // Placed over the home's slot for it (useSlot), so the page lays it
-        // out and it scrolls with the page where the slot does.
-        "fixed touch-pinch-zoom font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab",
+        "fixed inset-0 size-full touch-pinch-zoom font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab",
         !home && "hidden"
       )}
     />
