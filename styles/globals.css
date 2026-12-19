@@ -242,10 +242,16 @@
   }
 }
 /*
- * Page edges under the fixed corners: a transparent 12px blur that fades over
- * 64px toward the content (corners.tsx draws the element).
+ * Page edges under the fixed corners: a 12px blur over the background color,
+ * fading over 64px toward the content (corners.tsx draws the element), so the
+ * content fades out at the edge. Safari 26 on iPhone draws the page on under
+ * its status bar and floating toolbar, and fills those with the color of a
+ * fixed element at that edge, but not of one with pointer-events: none. The
+ * edge lets clicks through, so an 8px strip on its outer side takes them and
+ * gives Safari the color: nothing shows through behind the bars.
  */
 [data-slot="corner-edge"] {
+  background-color: var(--background);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
   -webkit-mask-image: linear-gradient(
@@ -255,11 +261,25 @@
   );
   mask-image: linear-gradient(var(--edge-direction), #000 35%, transparent);
 }
+[data-slot="corner-edge"]::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: 0.5rem;
+  background-color: var(--background);
+  pointer-events: auto;
+}
 [data-slot="corner-edge"][data-edge="top"] {
   --edge-direction: to bottom;
 }
+[data-slot="corner-edge"][data-edge="top"]::before {
+  top: 0;
+}
 [data-slot="corner-edge"][data-edge="bottom"] {
   --edge-direction: to top;
+}
+[data-slot="corner-edge"][data-edge="bottom"]::before {
+  bottom: 0;
 }
 
 /*
@@ -329,6 +349,10 @@ html.tv::after {
  */
 html.tv [data-slot="corner-edge"] {
   inset-inline: var(--bezel);
+}
+/* The TV's page scrolls inside the bezel, never under Safari's bars. */
+html.tv [data-slot="corner-edge"]::before {
+  content: none;
 }
 html.tv [data-slot="corner-edge"][data-edge="top"] {
   top: var(--bezel);
