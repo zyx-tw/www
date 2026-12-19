@@ -7,8 +7,6 @@ import { SectionTitle } from "@/components/section-title"
 import { Hero, HeroTitle } from "@/components/hero"
 import { INFO, HOME } from "@/lib/copy"
 import { getGithubStatus } from "@/lib/github"
-import { hosts } from "@/lib/hosts"
-import { DEVICES } from "@/lib/room"
 import { FACTS, ME, SECTIONS, type Entry, type Fact } from "@/lib/resume"
 import { pageMetadata } from "@/lib/site"
 
@@ -23,23 +21,31 @@ export const revalidate = 300
 export const dynamic = "force-static"
 
 // Every line enters as its own row, 25ms apart, as on Project: the title is
-// row 1, the counts row 2, then each fact, then each section's heading, its
+// row 1, then the bio, each fact, then each section's heading, its
 // entries and the fold for the rest, and the GitHub status last.
 /**
- * The facts as the page lists them: the CV first, then the rest, then the
- * pages that are about him rather than his work. The PDF and the Markdown
- * twin keep FACTS as it is.
+ * The facts as the page lists them: the CV, then how to reach him, then his
+ * paper profiles on one row. The PDF and the Markdown twin keep FACTS as it
+ * is.
  */
 const PAGE_FACTS: Fact[] = [
   ...FACTS.filter(({ href }) => href?.endsWith(".pdf")),
-  ...FACTS.filter(({ href }) => !href?.endsWith(".pdf")),
-  { label: "Devices", value: `${DEVICES.length} machines`, href: "/device" },
-  { label: "Sites", value: `${hosts.length} sites`, href: "/site" },
+  ...FACTS.filter(({ label }) => ["Email", "GitHub"].includes(label)),
 ]
 
-// The bio is row 3, then each fact.
-const FIRST_FACT_ROW = 4
-let nextRow = FIRST_FACT_ROW + PAGE_FACTS.length
+/** His paper profiles, on one row after the facts. */
+const PAPERS = [
+  { label: "IEEE Xplore", fact: "IEEE Xplore" },
+  { label: "Scholar", fact: "Google Scholar" },
+  { label: "ORCID", fact: "ORCID" },
+].map(({ label, fact }) => ({
+  label,
+  href: FACTS.find((f) => f.label === fact)!.href!,
+}))
+
+// The bio is row 2, then each fact and the papers row.
+const FIRST_FACT_ROW = 3
+let nextRow = FIRST_FACT_ROW + PAGE_FACTS.length + 1
 const SECTION_ROWS = SECTIONS.map(({ entries, more }) => {
   const heading = nextRow
   nextRow += 1 + entries.length + (more ? 1 : 0)
@@ -134,27 +140,13 @@ export default async function InfoPage() {
 
   return (
     <main className={cn(column, page, "flex-1")}>
-      {/* Under the name, what the page holds, as the map counts its
-          systems: each count goes to its section. */}
-      <Hero
-        title={<HeroTitle text={HOME.title} />}
-        subtitle={
-          <span className="flex flex-wrap gap-x-5 text-caption">
-            {SECTIONS.map(({ id, title, entries, more }) => (
-              <a key={id} href={`#${id}`} className="terminal-link">
-                {title.toLowerCase()} {entries.length + (more?.length ?? 0)}
-              </a>
-            ))}
-          </span>
-        }
-        className="pb-10"
-      />
+      <Hero title={<HeroTitle text={HOME.title} />} className="pb-10" />
 
       {/* Who he is, in two sentences, before the facts. */}
       <div
         className={cn(
           "max-w-measure mb-20 flex flex-col gap-y-3 text-pretty",
-          enterRow(3)
+          enterRow(2)
         )}
       >
         {INFO.bio.map((line) => (
@@ -175,6 +167,19 @@ export default async function InfoPage() {
             </dd>
           </div>
         ))}
+        <div
+          className={cn(
+            "flex gap-x-5",
+            enterRow(FIRST_FACT_ROW + PAGE_FACTS.length)
+          )}
+        >
+          <dt className="w-28 shrink-0 text-muted-foreground">Papers</dt>
+          <dd className="flex flex-wrap gap-x-5">
+            {PAPERS.map(({ label, href }) => (
+              <Value key={label} text={label} href={href} />
+            ))}
+          </dd>
+        </div>
       </dl>
 
       {SECTIONS.map(({ id, title, entries, more }, index) => {
