@@ -154,7 +154,9 @@ export function HomeMark() {
       ref={ref}
       aria-hidden
       className={cn(
-        "fixed inset-0 size-full touch-pinch-zoom font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab",
+        // The background is for Safari, which tints its bars from a fixed
+        // element at the top: a clear canvas turned them black.
+        "fixed inset-0 size-full touch-pinch-zoom bg-background font-mono text-foreground data-dragging:cursor-grabbing data-over:cursor-grab",
         !home && "hidden"
       )}
     />

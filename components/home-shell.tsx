@@ -129,17 +129,11 @@ function complete(input: string) {
 
 /**
  * A small shell at the foot of the home, clear of the mark. It has already
- * run `ls`, so every page is there as a link with how much is under it; a
- * click follows one. "/" or a click on the shell takes the keyboard, a few
+ * run `ls`, so every page is there as a link; a click follows one. "/" or a click on the shell takes the keyboard, a few
  * commands answer, and Escape or `exit` gives the keyboard back.
  * `cd` goes through the router, as a link does.
  */
-export function HomeShell({
-  counts,
-}: {
-  /** How much is under a page, by its path. */
-  counts: Record<string, number>
-}) {
+export function HomeShell() {
   const router = useRouter()
   const [input, setInput] = useState("")
   const [lines, setLines] = useState<Line[]>([
@@ -255,7 +249,7 @@ export function HomeShell({
               key={line.id}
               className={cn(
                 "text-muted-foreground",
-                lines[i - 1]?.kind === "out" && "mt-6"
+                lines[i - 1]?.kind === "out" && "mt-6.5"
               )}
             >
               <span aria-hidden="true">$ </span>
@@ -268,12 +262,6 @@ export function HomeShell({
                   <Link href={path} className="terminal-link">
                     {name}/
                   </Link>
-                  {counts[path] !== undefined && (
-                    <span className="text-muted-foreground">
-                      {" "}
-                      {counts[path]}
-                    </span>
-                  )}
                 </span>
               ))}
             </p>
@@ -285,7 +273,10 @@ export function HomeShell({
         )}
       </div>
       <label
-        className={cn("relative flex", lines.at(-1)?.kind === "out" && "mt-6")}
+        className={cn(
+          "relative flex",
+          lines.at(-1)?.kind === "out" && "mt-6.5"
+        )}
       >
         <span
           aria-hidden="true"
