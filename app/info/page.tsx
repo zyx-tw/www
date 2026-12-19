@@ -46,7 +46,6 @@ const SECTION_ROWS = SECTIONS.map(({ entries, more }) => {
   return heading
 })
 const STATUS_ROW = nextRow
-const LEGAL_ROW = nextRow + 1
 
 const LINK =
   "terminal-link underline decoration-muted-foreground/40 underline-offset-4"
@@ -221,18 +220,6 @@ export default async function InfoPage() {
       })}
 
       <GitLog data={status} className={cn("mt-20", enterRow(STATUS_ROW))} />
-
-      {/* Privacy and Terms cover every zyx.tw site; they live here rather
-          than in a corner of every page. */}
-      <p
-        className={cn(
-          "mt-20 flex gap-x-5 text-caption text-muted-foreground",
-          enterRow(LEGAL_ROW)
-        )}
-      >
-        <Value text="Privacy" href="/privacy" />
-        <Value text="Terms" href="/terms" />
-      </p>
     </main>
   )
 }

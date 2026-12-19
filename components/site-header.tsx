@@ -10,6 +10,7 @@ import {
   TopCorners,
 } from "@/components/corners"
 import { enter } from "@/lib/layout"
+import { cn } from "@/lib/utils"
 
 import { PAGES } from "@/lib/site"
 
@@ -45,16 +46,18 @@ export function SiteHeader({
   projectNames: Record<string, string>
 }) {
   const pathname = usePathname()
-  // Nothing scrolls under the home's corners, so they need no fade.
   const home = pathname === "/"
 
   return (
     <TopCorners
       home="/"
       label="zyx, home"
-      fade={!home}
       trail={trailOf(pathname, projectNames)}
-      className={enter}
+      // Fixed on the home, which does not scroll. Elsewhere the corners sit
+      // at the top of the page and scroll away with it: nothing fixed covers
+      // the content, so nothing shows through under the header or behind
+      // Safari's status bar.
+      className={cn(enter, !home && "absolute")}
       foldNav
       // The home's shell lists the pages, so the home shows no nav.
       nav={
