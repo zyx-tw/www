@@ -56,28 +56,31 @@ export function SiteHeader({
       trail={trailOf(pathname, projectNames)}
       className={enter}
       foldNav
+      // The home's shell lists the pages, so the home shows no nav.
       nav={
-        <nav aria-label="Main">
-          <ul className="flex gap-7">
-            {NAV.map(({ path, label, tip }) => {
-              const current =
-                pathname === path || pathname.startsWith(`${path}/`)
-              return (
-                <li key={path} className="flex">
-                  <CornerTip tip={tip}>
-                    <Link
-                      href={path}
-                      aria-current={current ? "page" : undefined}
-                      className={cornerLink}
-                    >
-                      <CornerLabel current={current}>{label}</CornerLabel>
-                    </Link>
-                  </CornerTip>
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
+        home ? undefined : (
+          <nav aria-label="Main">
+            <ul className="flex gap-7">
+              {NAV.map(({ path, label, tip }) => {
+                const current =
+                  pathname === path || pathname.startsWith(`${path}/`)
+                return (
+                  <li key={path} className="flex">
+                    <CornerTip tip={tip}>
+                      <Link
+                        href={path}
+                        aria-current={current ? "page" : undefined}
+                        className={cornerLink}
+                      >
+                        <CornerLabel current={current}>{label}</CornerLabel>
+                      </Link>
+                    </CornerTip>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        )
       }
     />
   )

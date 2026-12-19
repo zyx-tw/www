@@ -7,10 +7,11 @@ import { enterFooter } from "@/lib/layout"
 
 /**
  * The bottom corners: the copyright alone. Privacy and Terms are linked from
- * About instead.
+ * About instead. The home has none: its shell sits on the bottom line.
  */
 export function SiteFooter() {
   const home = usePathname() === "/"
 
-  return <BottomCorners fade={!home} className={enterFooter} />
+  if (home) return null
+  return <BottomCorners fade className={enterFooter} />
 }
