@@ -737,17 +737,7 @@
       "dither": "/previews/carrel-dither.webp",
       "focus": "50% 50%"
     },
-    "docs": "https://carrel.zyx.tw/docs",
-    "screens": [
-      {
-        "src": "/project/carrel/docs.webp",
-        "alt": "Carrel's documentation, opening on what Carrel is and how to use it"
-      },
-      {
-        "src": "/project/carrel/how-it-works.webp",
-        "alt": "How Carrel works: the control plane, the gateway and the node programs of a site"
-      }
-    ]
+    "docs": "https://carrel.zyx.tw/docs"
   },
   {
     "slug": "golem",

@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next"
 import { cn } from "@/lib/utils"
 import { attributeRootLayoutRequest } from "@/lib/otel/layout"
 import { MotionProvider } from "@/components/motion-provider"
-import { SiteWindows } from "@/components/site-windows"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { fontVariables } from "@/lib/fonts"
 
@@ -95,11 +94,9 @@ export default async function RootLayout({
             <TvStatic />
             <MapSky />
             <HomeMark />
-            <SiteWindows>
-              <SiteHeader projectNames={PROJECT_NAMES} />
-              {children}
-              <SiteFooter />
-            </SiteWindows>
+            <SiteHeader projectNames={PROJECT_NAMES} />
+            {children}
+            <SiteFooter />
           </MotionProvider>
         </TooltipProvider>
       </body>

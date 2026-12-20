@@ -9,14 +9,7 @@ import { DiagramFigure } from "@/components/figure-diagram"
 import { ProjectObject } from "@/components/project-object"
 import { ProjectPicture } from "@/components/project-picture"
 import { Rows } from "@/components/rows"
-import { cornerLink } from "@/components/corners"
-import { OpenWindow } from "@/components/site-windows"
-import {
-  findProject,
-  projectPath,
-  projectScreens,
-  projects,
-} from "@/lib/projects"
+import { findProject, projectPath, projects } from "@/lib/projects"
 import { pageMetadata } from "@/lib/site"
 
 export const dynamic = "force-static"
@@ -73,7 +66,6 @@ export default async function Project({
       ? [{ label: "Docs", value: bare(project.docs), href: project.docs }]
       : []),
   ]
-  const screens = projectScreens(project)
   const sections = project.sections ?? []
   // Rows below the first screen all enter together: the decoder caps the
   // stagger, and nobody waits for row 30 while scrolling.
@@ -99,18 +91,6 @@ export default async function Project({
       />
 
       <ProjectObject slug={project.slug} className={enterRow(3)} />
-      {screens && (
-        <OpenWindow
-          open={screens}
-          className={cn(
-            cornerLink,
-            "mt-3 self-start max-lg:self-center",
-            enterRow(3)
-          )}
-        >
-          Screens
-        </OpenWindow>
-      )}
 
       <div className="mt-(--lead) flex max-w-2xl flex-col gap-y-(--row)">
         {project.intro.map((paragraph, index) => (

@@ -3,10 +3,6 @@
 import { useEffect, useRef } from "react"
 
 import { cn } from "@/lib/utils"
-import { projectScreens } from "@/lib/projects"
-
-import { cornerLink } from "@/components/corners"
-import { OpenWindow } from "@/components/site-windows"
 
 import { LEAVE_EVENT, OUT } from "@/components/page-decode"
 import { useShowcase } from "@/components/showcase"
@@ -73,32 +69,19 @@ export function ProjectObject({
 export function ShowcaseObject({ className }: { className?: string }) {
   const { projects, active, toggleHold } = useShowcase()
   const project = projects[active]
-  const screens = project && projectScreens(project)
 
   return (
-    <div className={cn("flex flex-col gap-y-3", className)}>
-      <div
-        aria-hidden
-        className="flex flex-col gap-y-3 select-none"
-        onPointerUp={(event) => {
-          if (event.pointerType !== "mouse") toggleHold()
-        }}
-      >
-        <ProjectObject slug={project?.slug} />
-        <p key={active} className="hidden text-muted-foreground lg:block">
-          {project?.purpose}
-        </p>
-      </div>
-      {/* A larger project's real screens, in a window. */}
-      {screens && (
-        <OpenWindow
-          key={project.slug}
-          open={screens}
-          className={cn(cornerLink, "hidden self-start lg:block")}
-        >
-          Screens
-        </OpenWindow>
-      )}
+    <div
+      aria-hidden
+      className={cn("flex flex-col gap-y-3 select-none", className)}
+      onPointerUp={(event) => {
+        if (event.pointerType !== "mouse") toggleHold()
+      }}
+    >
+      <ProjectObject slug={project?.slug} />
+      <p key={active} className="hidden text-muted-foreground lg:block">
+        {project?.purpose}
+      </p>
     </div>
   )
 }

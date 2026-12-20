@@ -1,4 +1,3 @@
-import { screensWindow } from "@/lib/windows"
 import type { Dial, Diagram, Lesson, Quiz, Trace } from "@/lib/figures"
 
 import data from "./projects.json"
@@ -40,12 +39,6 @@ export type Project = {
   code?: string
   /** Its public documentation, shown under Details. */
   docs?: string
-  /**
-   * Real screens of a larger project, 2x webp under public/project/<slug>/,
-   * opened in a window from the list and the project's page. Taken from
-   * public pages or demo data only.
-   */
-  screens?: { src: string; alt: string }[]
   /** What it is for, in about 32 characters: the row shows it on one line. */
   purpose: string
   /** Its page at /project/<slug>: a few short paragraphs, one idea each. */
@@ -87,11 +80,4 @@ export function projectPath(project: Pick<Project, "slug">) {
 
 export function findProject(slug: string) {
   return projects.find((project) => project.slug === slug)
-}
-
-/** The window with a project's screens, and its site when it has one. */
-export function projectScreens(project: Project) {
-  return project.screens
-    ? screensWindow(project.name, project.screens, project.href)
-    : undefined
 }
