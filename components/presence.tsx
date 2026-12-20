@@ -36,7 +36,7 @@ function touch() {
 export function presenceText(event: PresenceEvent): string | null {
   if (event.type === "hello")
     return event.others > 0 ? others(event.others) : null
-  return event.joined === 1 ? "Someone just signed in" : others(event.others)
+  return event.joined === 1 ? "Someone just came online" : others(event.others)
 }
 
 // Tells this visitor when someone else opens the site. Only one tab of a
