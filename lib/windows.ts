@@ -40,9 +40,13 @@ export function screensWindow(
   }
 }
 
-/** A PDF of this site: the document in a frame, and a link to open it whole. */
-export function pdfWindow(title: string, src: string): WindowDescriptor {
-  return { kind: "pdf", title, props: { src, label: title } }
+/** A PDF of this site: images of its pages, and a link to open the file. */
+export function pdfWindow(
+  title: string,
+  src: string,
+  pages: { src: string; width: number; height: number }[]
+): WindowDescriptor {
+  return { kind: "pdf", title, props: { src, label: title, pages } }
 }
 
 /**

@@ -76,6 +76,7 @@ const exempt = {
   "components/ui/window.tsx": ["inline style"],
   "components/card-window.tsx": ["inline style"],
   "components/screens-viewer.tsx": ["inline style"],
+  "components/pdf-viewer.tsx": ["inline style"],
   // The map is content: a cockpit display in the color of its phosphor.
   "lib/map-palette.ts": ["color literal"],
 }

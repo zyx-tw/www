@@ -15,6 +15,7 @@ export default function CardWindow(props: {
       className="mx-auto flex w-full flex-col in-data-maximized:h-full in-data-maximized:max-w-none!"
     >
       <CardViewer
+        stage
         className="aspect-4/3 w-full in-data-maximized:aspect-auto in-data-maximized:min-h-0 in-data-maximized:flex-1"
         front={props.front}
         back={props.back}

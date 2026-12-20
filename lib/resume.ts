@@ -1,3 +1,4 @@
+import cvPages from "@/lib/cv-pages.json"
 import { EMAIL } from "@/lib/profile"
 import {
   cardWindow,
@@ -76,7 +77,7 @@ export const FACTS: Fact[] = [
     label: "CV",
     value: "PDF",
     href: "/info.pdf",
-    open: pdfWindow("CV", "/info.pdf"),
+    open: pdfWindow("CV", "/info.pdf", cvPages),
   },
 ]
 

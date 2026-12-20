@@ -89,3 +89,12 @@
 .term[data-open]::before {
   color: var(--mark);
 }
+
+/*
+ * The stage under a certificate in its window. The laminate's edge, haze
+ * and glare are drawn for a dark ground, and an Aqua window's body is white,
+ * so the canvas keeps a dark neutral of its own.
+ */
+[data-slot="card-stage"] {
+  background: #1c1c1c;
+}

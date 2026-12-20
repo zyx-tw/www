@@ -16,6 +16,7 @@ export function CardViewer({
   title,
   className,
   flip,
+  stage,
 }: {
   front: string
   back: string
@@ -24,6 +25,8 @@ export function CardViewer({
   className?: string
   /** Draws the flip control elsewhere, such as in a window's footer. */
   flip?: (turn: () => void) => React.ReactNode
+  /** Puts the card on its own dark stage, for a light window body. */
+  stage?: boolean
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<{ flip(): void } | null>(null)
@@ -61,7 +64,9 @@ export function CardViewer({
   if (flip)
     return (
       <>
-        <div className={className}>{canvas}</div>
+        <div data-slot={stage ? "card-stage" : undefined} className={className}>
+          {canvas}
+        </div>
         {flip(turn)}
       </>
     )
