@@ -22,7 +22,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { HOME } from "../lib/copy"
-import { FACTS, ME, NAME, SECTIONS, type Entry } from "../lib/resume"
+import {
+  FACTS,
+  initials,
+  isMe,
+  NAME,
+  SECTIONS,
+  type Entry,
+} from "../lib/resume"
 import site from "../lib/site.json"
 
 const PUBLIC = new URL("../public/", import.meta.url).pathname
@@ -59,7 +66,7 @@ function period(when: string) {
 /** A, B, and C: authors as IEEE lists them, his own name in bold. */
 function authorList(authors: string[]) {
   const names = authors.map((name) =>
-    name === ME ? `\\textbf{${tex(name)}}` : tex(name)
+    isMe(name) ? `\\textbf{${tex(initials(name))}}` : tex(initials(name))
   )
   if (names.length < 3) return names.join(" and ")
   return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`
@@ -169,7 +176,7 @@ function document() {
 
 \\begin{document}
 
-{\\LARGE ${tex(NAME)}}\\quad{\\large (${tex(HOME.title.replace(/\.$/, ""))})}\\par\\vspace{3pt}
+{\\LARGE ${tex(NAME)}}\\quad{\\large (${tex(`Loki, ${HOME.name}`)})}\\par\\vspace{3pt}
 ${facts.join("\\quad\n")}
 
 ${SECTIONS.map(section).join("\n\n")}

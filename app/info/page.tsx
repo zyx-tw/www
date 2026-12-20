@@ -7,7 +7,7 @@ import { SectionTitle } from "@/components/section-title"
 import { Hero, HeroTitle } from "@/components/hero"
 import { INFO, HOME } from "@/lib/copy"
 import { getGithubStatus } from "@/lib/github"
-import { FACTS, ME, SECTIONS, type Entry, type Fact } from "@/lib/resume"
+import { FACTS, isMe, SECTIONS, type Entry, type Fact } from "@/lib/resume"
 import { pageMetadata } from "@/lib/site"
 
 export const metadata = pageMetadata({ title: INFO.title, path: "/info" })
@@ -128,7 +128,7 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
                   <span
                     className={cn(
                       "whitespace-nowrap",
-                      author === ME && "font-medium text-foreground"
+                      isMe(author) && "font-medium text-foreground"
                     )}
                   >
                     {author}

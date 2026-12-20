@@ -15,7 +15,26 @@ import { SOCIAL } from "@/lib/site"
 
 /** His name as his papers print it, and as their author lists shorten it. */
 export const NAME = "Yong-Xiang Zhan"
-export const ME = "Y.-X. Zhan"
+/** His name in an author list: in full, as the paper prints it. */
+export const ME = NAME
+
+/** A name as IEEE initials: "Yong-Xiang Zhan" is "Y.-X. Zhan". */
+export function initials(name: string) {
+  const words = name.split(" ")
+  const family = words.pop()
+  const given = words.map((word) =>
+    word
+      .split("-")
+      .map((part) => (part.endsWith(".") ? part : `${part[0]}.`))
+      .join("-")
+  )
+  return [...given, family].join(" ")
+}
+
+/** Whether `author` is him, in full or as initials. */
+export function isMe(author: string) {
+  return author === ME || author === initials(ME)
+}
 
 /** A labelled fact; one with `href` renders as a link. */
 export type Fact = { label: string; value: string; href?: string }
@@ -62,7 +81,10 @@ export type Entry = {
   note?: string
   /** A name in the note that links to its page. */
   noteLink?: { text: string; href: string }
-  /** A paper's authors in print order, as initials; Loki is `ME`. */
+  /**
+   * A paper's authors in print order, in full as the paper prints them
+   * (initials where the full name is not on record); he is `ME`.
+   */
   authors?: string[]
   /** The proceedings a paper is in, as a citation names them. */
   proceedings?: string
@@ -281,12 +303,12 @@ export const SECTIONS: Section[] = [
         what: "An Automated and Optimized Framework for 6 GHz Wi-Fi AFC Compliance Verification",
         authors: [
           ME,
-          "C.-Y. Huang",
-          "C.-C. Tseng",
-          "Z.-H. Wu",
-          "J.-L. Lin",
-          "J.-R. Li",
-          "Y.-M. Chen",
+          "Chin-Ya Huang",
+          "Chien-Chao Tseng",
+          "Zheng-Han Wu",
+          "Jie-Long Lin",
+          "Jia-Ru Li",
+          "Yu-Ming Chen",
         ],
         proceedings:
           "IEEE VTS Asia Pacific Wireless Communications Symposium (APWCS)",
@@ -298,7 +320,7 @@ export const SECTIONS: Section[] = [
         when: "2025",
         what: "6 GHz Wi-Fi 自動頻率協調系統之 DUT 測試環境自動化改良",
         authors: [
-          ME,
+          initials(ME),
           "C.-Y. Huang",
           "C.-C. Tseng",
           "Z.-H. Wu",
@@ -313,7 +335,13 @@ export const SECTIONS: Section[] = [
       {
         when: "2025",
         what: "CodedMyRoute: Design and Implementation of Software Defined Reliable Routing Scheme for Satellite IoTs",
-        authors: ["J.-D. Lin", "C.-Y. Huang", "S.-H. Lin", "W. Chen", ME],
+        authors: [
+          "Jia-Ding Lin",
+          "Chin-Ya Huang",
+          "Shih-Han Lin",
+          "Wei Chen",
+          ME,
+        ],
         proceedings:
           "IEEE VTS Asia Pacific Wireless Communications Symposium (APWCS)",
         pages: "1–5",
@@ -324,17 +352,17 @@ export const SECTIONS: Section[] = [
         when: "2024",
         what: "Exploring Automated Frequency Coordination System for 6 GHz Wi-Fi in Taiwan",
         authors: [
-          "P.-Y. Ho",
-          "L. Lee",
-          "Y.-T. Kuo",
-          "C.-C. Chien",
+          "Ping-Yu Ho",
+          "Lin Lee",
+          "Yen-Ting Kuo",
+          "Cheng-Chih Chien",
           ME,
-          "M.-H. Ho",
-          "C.-Y. Huang",
-          "Y.-M. Chen",
-          "C.-L. Lin",
-          "C.-H. Wu",
-          "C.-C. Tseng",
+          "Ming-Hsi Ho",
+          "Chin-Ya Huang",
+          "Yu-Ming Chen",
+          "Chieh-Lung Lin",
+          "Cheng-Han Wu",
+          "Chien-Chao Tseng",
         ],
         proceedings: "International Computer Symposium (ICS)",
         pages: "139–144",
