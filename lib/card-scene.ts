@@ -112,20 +112,24 @@ export class CardScene {
         bevelSegments: 3,
         curveSegments: 12,
       }),
-      // Clear plastic shows only what it reflects: on a black base, added
-      // over the paper, the room's light and the clear coat's highlight are
-      // all that is drawn, so the paper reads through it untouched.
-      new THREE.MeshPhysicalMaterial({
-        color: 0x000000,
-        roughness: 0.05,
-        metalness: 0,
-        clearcoat: 1,
-        clearcoatRoughness: 0.015,
-        envMapIntensity: 0.45,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
+      // Clear plastic shows only what it reflects. Its flat faces are not
+      // drawn, so the backdrop shows through the margin; only the sealed
+      // edge and its bevel, on a black base added over what is behind, catch
+      // the room's light and give the film its thickness.
+      [
+        new THREE.MeshBasicMaterial({ visible: false }),
+        new THREE.MeshPhysicalMaterial({
+          color: 0x000000,
+          roughness: 0.05,
+          metalness: 0,
+          clearcoat: 1,
+          clearcoatRoughness: 0.015,
+          envMapIntensity: 0.6,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      ]
     )
     pouch.position.z = -POUCH.depth / 2
     this.card.add(pouch)
@@ -145,7 +149,7 @@ export class CardScene {
       new THREE.MeshBasicMaterial({
         color: 0xffffff,
         transparent: true,
-        opacity: 0.07,
+        opacity: 0.025,
         side: THREE.DoubleSide,
         depthWrite: false,
       })
@@ -179,7 +183,7 @@ export class CardScene {
     const shine = new THREE.LineBasicMaterial({
       color: 0xffffff,
       transparent: true,
-      opacity: 0.45,
+      opacity: 0.55,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     })
@@ -238,10 +242,12 @@ export class CardScene {
     this.scene.traverse((object) => {
       if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
         object.geometry.dispose()
-        const material = object.material as THREE.MeshStandardMaterial
-        material.map?.dispose()
-        material.alphaMap?.dispose()
-        material.dispose()
+        const materials = [object.material].flat() as THREE.MeshBasicMaterial[]
+        for (const material of materials) {
+          material.map?.dispose()
+          material.alphaMap?.dispose()
+          material.dispose()
+        }
       }
     })
     this.scene.environment?.dispose()
