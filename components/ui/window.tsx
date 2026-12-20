@@ -27,11 +27,21 @@ function raise(popup: HTMLElement) {
   stack.forEach((item, index) =>
     item.style.setProperty("--window-z", String(FIRST_LAYER + index))
   )
+  markFront()
 }
 
 function drop(popup: HTMLElement) {
   const at = stack.indexOf(popup)
   if (at !== -1) stack.splice(at, 1)
+  markFront()
+}
+
+// Windows behind the front one carry data-back, so a skin can dim their
+// title bars the way a desktop shows which window is in use.
+function markFront() {
+  stack.forEach((item, index) =>
+    item.toggleAttribute("data-back", index < stack.length - 1)
+  )
 }
 
 // Dragging and maximizing are for a pointer on a wide screen; on a phone the
@@ -70,8 +80,86 @@ function reach(element: HTMLElement, offset: { x: number; y: number }) {
   }
 }
 
-const WindowContext =
-  React.createContext<React.RefObject<HTMLDivElement | null> | null>(null)
+/**
+ * How the frame looks. "plain" is the zyx.tw window; "xp" is a blue title bar
+ * window in the style of an early 2000s desktop, drawn in CSS and inline SVG.
+ * The skin changes the frame only: what a viewer draws inside stays the same.
+ */
+type WindowSkin = "plain" | "xp"
+
+// The skin a WindowProvider sets for every window under it.
+const SkinContext = React.createContext<WindowSkin>("plain")
+
+// Placing a window beside what opened it, so it never hides its trigger.
+const GAP = 12
+// A window narrows to fit beside its trigger, down to this width.
+const NARROWEST = 320
+
+function overlaps(a: DOMRect, left: number, top: number, w: number, h: number) {
+  return (
+    left < a.right && left + w > a.left && top < a.bottom && top + h > a.top
+  )
+}
+
+// Where the window goes so the anchor stays in view, as offsets from the
+// center: below it or above it, then, for a window too tall for that room,
+// narrower (an image keeps its ratio, so it gets shorter) on the side with
+// more room, and last to its right or its left. Returns null when it cannot.
+function besideAnchor(element: HTMLElement, anchor: HTMLElement) {
+  const viewport = document.documentElement
+  const vw = viewport.clientWidth
+  const vh = viewport.clientHeight
+  const a = anchor.getBoundingClientRect()
+  const size = () => {
+    const w = element.offsetWidth
+    const h = element.offsetHeight
+    return { w, h, left: (vw - w) / 2, top: (vh - h) / 2 }
+  }
+  // Above or below, it lines up with the anchor's center as far as the
+  // viewport lets it, so windows opened from different links fan out.
+  const vertical = () => {
+    const { w, h, left, top } = size()
+    if (!overlaps(a, left, top, w, h)) return { x: 0, y: 0 }
+    const most = Math.max(0, left - GAP)
+    const x = Math.min(most, Math.max(-most, a.left + a.width / 2 - vw / 2))
+    if (a.bottom + GAP + h <= vh - GAP) return { x, y: a.bottom + GAP - top }
+    if (a.top - GAP - h >= GAP) return { x, y: a.top - GAP - h - top }
+    return null
+  }
+  const found = vertical()
+  if (found) return found
+  // Narrow by halving the range. A window whose height does not fall with
+  // its width (text) never fits, and goes back to its own size.
+  const room = Math.max(a.top, vh - a.bottom) - 2 * GAP
+  let low = NARROWEST
+  let high = element.offsetWidth
+  let best: number | null = null
+  for (let step = 0; step < 8 && low <= high; step++) {
+    const width = Math.floor((low + high) / 2)
+    element.style.width = `${width}px`
+    if (element.offsetHeight <= room) {
+      best = width
+      low = width + 1
+    } else {
+      high = width - 1
+    }
+  }
+  if (best !== null) {
+    element.style.width = `${best}px`
+    return vertical()
+  }
+  element.style.width = ""
+  const { w, left } = size()
+  if (a.right + GAP + w <= vw - GAP) return { x: a.right + GAP - left, y: 0 }
+  if (a.left - GAP - w >= GAP) return { x: a.left - GAP - w - left, y: 0 }
+  return null
+}
+
+const WindowContext = React.createContext<{
+  popup: React.RefObject<HTMLDivElement | null>
+  trigger: React.RefObject<HTMLElement | null>
+  setTrigger: (element: HTMLElement) => void
+} | null>(null)
 
 function Window({
   modal = false,
@@ -80,8 +168,19 @@ function Window({
   ...props
 }: WindowPrimitive.Root.Props) {
   const popupRef = React.useRef<HTMLDivElement | null>(null)
+  const triggerRef = React.useRef<HTMLElement | null>(null)
+  const context = React.useMemo(
+    () => ({
+      popup: popupRef,
+      trigger: triggerRef,
+      setTrigger: (element: HTMLElement) => {
+        triggerRef.current = element
+      },
+    }),
+    []
+  )
   return (
-    <WindowContext.Provider value={popupRef}>
+    <WindowContext.Provider value={context}>
       <WindowPrimitive.Root
         data-slot="window"
         modal={modal}
@@ -107,8 +206,18 @@ function Window({
   )
 }
 
-function WindowTrigger({ ...props }: WindowPrimitive.Trigger.Props) {
-  return <WindowPrimitive.Trigger data-slot="window-trigger" {...props} />
+function WindowTrigger({ onClick, ...props }: WindowPrimitive.Trigger.Props) {
+  const context = React.useContext(WindowContext)
+  return (
+    <WindowPrimitive.Trigger
+      data-slot="window-trigger"
+      onClick={(event) => {
+        context?.setTrigger(event.currentTarget)
+        onClick?.(event)
+      }}
+      {...props}
+    />
+  )
 }
 
 function WindowClose({ ...props }: WindowPrimitive.Close.Props) {
@@ -120,6 +229,13 @@ type WindowContentProps = Omit<WindowPrimitive.Popup.Props, "title" | "ref"> & {
   title: React.ReactNode
   /** Called with the window's element when it opens, and null when it closes. */
   onPopup?: (element: HTMLElement | null) => void
+  /**
+   * What opened the window. It opens beside it, never over it. A
+   * WindowTrigger sets this by itself.
+   */
+  opener?: HTMLElement | null
+  /** The frame's look; defaults to the WindowProvider's skin, else "plain". */
+  skin?: WindowSkin
 }
 
 // The portal renders its children only while the window is open, so the
@@ -138,12 +254,18 @@ function WindowPopup({
   children,
   title,
   onPopup,
+  opener,
+  skin: ownSkin,
   ...props
 }: WindowContentProps) {
+  const providerSkin = React.useContext(SkinContext)
+  const skin = ownSkin ?? providerSkin
   const onPopupRef = React.useRef(onPopup)
-  const contextRef = React.useContext(WindowContext)
+  const context = React.useContext(WindowContext)
   const ownRef = React.useRef<HTMLDivElement | null>(null)
-  const ref = contextRef ?? ownRef
+  const ref = context?.popup ?? ownRef
+  const openerRef = React.useRef(opener)
+  const triggerRef = context?.trigger
   const offset = React.useRef({ x: 0, y: 0 })
   const drag = React.useRef<{
     pointer: number
@@ -157,16 +279,45 @@ function WindowPopup({
     maxY: number
   } | null>(null)
   const [maximized, setMaximized] = React.useState(false)
+  const fitWidth = React.useRef("")
+  // Once the reader moves or maximizes the window, it stays where they put it.
+  const settled = React.useRef(false)
+  // The XP skin's minimize rolls the window up to its title bar.
+  const [shaded, setShaded] = React.useState(false)
+  const xp = skin === "xp"
 
   const place = (x: number, y: number) =>
     move(ref.current, offset.current, x, y)
 
-  // On top when it opens. A window the viewport shrank under is pulled back
-  // inside it.
+  // On top when it opens, beside what opened it. A window the viewport
+  // shrank under is pulled back inside it.
   React.useLayoutEffect(() => {
     const element = ref.current
     if (!element) return
-    move(element, offset.current, 0, 0)
+    const anchor = openerRef.current ?? triggerRef?.current
+    // Content that finds its size later (an image that loads, a lazy viewer)
+    // places the window again, until the reader moves it.
+    let placed = { width: 0, height: 0 }
+    const placeBeside = () => {
+      element.style.width = ""
+      move(element, offset.current, 0, 0)
+      if (anchor?.isConnected && isWide()) {
+        const spot = besideAnchor(element, anchor)
+        if (spot) move(element, offset.current, spot.x, spot.y)
+      }
+      placed = { width: element.offsetWidth, height: element.offsetHeight }
+    }
+    placeBeside()
+    const observer = new ResizeObserver(() => {
+      if (settled.current || element.hasAttribute("data-maximized")) return
+      if (
+        element.offsetWidth === placed.width &&
+        element.offsetHeight === placed.height
+      )
+        return
+      placeBeside()
+    })
+    observer.observe(element)
     raise(element)
     const notify = onPopupRef.current
     notify?.(element)
@@ -180,17 +331,29 @@ function WindowPopup({
     }
     window.addEventListener("resize", keepInside)
     return () => {
+      observer.disconnect()
       window.removeEventListener("resize", keepInside)
       drop(element)
       notify?.(null)
     }
-  }, [ref])
+  }, [ref, triggerRef])
 
   const toggleMaximized = () => {
     const element = ref.current
     if (!element) return
+    settled.current = true
     const before = element.getBoundingClientRect()
-    flushSync(() => setMaximized((value) => !value))
+    // A width set to fit beside the trigger steps aside while maximized.
+    if (!maximized) {
+      fitWidth.current = element.style.width
+      element.style.width = ""
+    } else {
+      element.style.width = fitWidth.current
+    }
+    flushSync(() => {
+      setMaximized((value) => !value)
+      setShaded(false)
+    })
     // Content that sizes itself on the window's resize event (a 3D canvas)
     // measures again; a ResizeObserver sees the new size by itself.
     window.dispatchEvent(new Event("resize"))
@@ -213,6 +376,7 @@ function WindowPopup({
     const element = ref.current
     if (!element || maximized || event.button !== 0 || !isWide()) return
     if ((event.target as Element).closest("button")) return
+    settled.current = true
     const { x, y } = offset.current
     const limit = reach(element, offset.current)
     drag.current = {
@@ -255,6 +419,8 @@ function WindowPopup({
       ref={ref}
       data-slot="window-content"
       data-maximized={maximized ? "" : undefined}
+      data-skin={skin}
+      data-shaded={shaded ? "" : undefined}
       onPointerDownCapture={(event) => raise(event.currentTarget)}
       onFocusCapture={(event) => raise(event.currentTarget)}
       className={cn(
@@ -284,22 +450,63 @@ function WindowPopup({
         >
           {title}
         </WindowPrimitive.Title>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="max-sm:hidden"
-          onClick={toggleMaximized}
-        >
-          {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
-          <span className="sr-only">{maximized ? "Restore" : "Maximize"}</span>
-        </Button>
-        <WindowPrimitive.Close
-          data-slot="window-close"
-          render={<Button variant="ghost" size="icon" />}
-        >
-          <XIcon />
-          <span className="sr-only">Close</span>
-        </WindowPrimitive.Close>
+        {xp ? (
+          <>
+            <button
+              type="button"
+              data-slot="window-button"
+              data-action={shaded ? "expand" : "minimize"}
+              className="grid place-items-center"
+              aria-expanded={!shaded}
+              onClick={() => setShaded((value) => !value)}
+            >
+              <XpGlyph action="minimize" />
+              <span className="sr-only">{shaded ? "Expand" : "Minimize"}</span>
+            </button>
+            <button
+              type="button"
+              data-slot="window-button"
+              data-action={maximized ? "restore" : "maximize"}
+              className="grid place-items-center max-sm:hidden"
+              onClick={toggleMaximized}
+            >
+              <XpGlyph action={maximized ? "restore" : "maximize"} />
+              <span className="sr-only">
+                {maximized ? "Restore" : "Maximize"}
+              </span>
+            </button>
+            <WindowPrimitive.Close
+              data-slot="window-button"
+              data-action="close"
+              render={<button type="button" />}
+              className="grid place-items-center"
+            >
+              <XpGlyph action="close" />
+              <span className="sr-only">Close</span>
+            </WindowPrimitive.Close>
+          </>
+        ) : (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="grid place-items-center max-sm:hidden"
+              onClick={toggleMaximized}
+            >
+              {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
+              <span className="sr-only">
+                {maximized ? "Restore" : "Maximize"}
+              </span>
+            </Button>
+            <WindowPrimitive.Close
+              data-slot="window-close"
+              render={<Button variant="ghost" size="icon" />}
+            >
+              <XIcon />
+              <span className="sr-only">Close</span>
+            </WindowPrimitive.Close>
+          </>
+        )}
       </div>
       {/* The box inside scrolls, so the frame stays on the window's edge. */}
       <div
@@ -308,8 +515,90 @@ function WindowPopup({
       >
         {children}
       </div>
-      <FrameEdges />
+      {/* Muted, not the border token, so the edge shows on a dark page too. */}
+      {xp ? null : <FrameEdges className="text-muted-foreground/40" />}
     </WindowPrimitive.Popup>
+  )
+}
+
+// A row of controls at the bottom of a viewer (page numbers, an open link).
+// The skin draws it: plain leaves it to the site's own classes, xp makes it
+// a status bar of push buttons.
+function WindowFooter({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="window-footer"
+      className={cn("flex items-center gap-3 pt-3", className)}
+      {...props}
+    />
+  )
+}
+
+/** A control in a WindowFooter: a link with href, else a button. */
+function WindowAction({
+  className,
+  href,
+  ...props
+}: React.ComponentProps<"button"> & { href?: string }) {
+  const classes = cn(
+    "text-muted-foreground hover:text-foreground aria-pressed:text-foreground aria-[current=page]:text-foreground",
+    className
+  )
+  if (href)
+    return (
+      <a
+        data-slot="window-action"
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={classes}
+        {...(props as React.ComponentProps<"a">)}
+      />
+    )
+  return (
+    <button
+      data-slot="window-action"
+      type="button"
+      className={classes}
+      {...props}
+    />
+  )
+}
+
+// White glyphs for the XP skin's title bar buttons, our own drawing on a
+// 21px grid.
+function XpGlyph({
+  action,
+}: {
+  action: "minimize" | "maximize" | "restore" | "close"
+}) {
+  return (
+    <svg
+      viewBox="0 0 21 21"
+      aria-hidden="true"
+      fill="currentColor"
+      stroke="currentColor"
+    >
+      {action === "minimize" && <rect x="5" y="13" width="7" height="3" />}
+      {action === "maximize" && (
+        <path fillRule="evenodd" d="M5 5h11v11H5zM6 8v7h9V8z" stroke="none" />
+      )}
+      {action === "restore" && (
+        <path
+          fillRule="evenodd"
+          stroke="none"
+          d="M8 4h9v8h-3v-1h2V7H9v1H8zM4 8h9v9H4zM5 11v5h7v-5z"
+        />
+      )}
+      {action === "close" && (
+        <path
+          d="M6.5 6.5l8 8M14.5 6.5l-8 8"
+          fill="none"
+          strokeWidth="2.25"
+          strokeLinecap="square"
+        />
+      )}
+    </svg>
   )
 }
 
@@ -324,6 +613,8 @@ function WindowPopup({
 interface WindowDescriptor {
   kind: string
   title: string
+  /** Overrides the provider's skin for this window. */
+  skin?: WindowSkin
   props?: Record<string, unknown>
 }
 
@@ -363,9 +654,12 @@ const WindowsContext = React.createContext<WindowsValue | null>(null)
 
 function WindowProvider({
   viewers,
+  skin = "plain",
   children,
 }: {
   viewers: WindowViewers
+  /** The frame every window under the provider gets, unless it names its own. */
+  skin?: WindowSkin
   children: React.ReactNode
 }) {
   const [windows, setWindows] = React.useState<OpenWindow[]>([])
@@ -405,7 +699,7 @@ function WindowProvider({
 
   return (
     <WindowsContext.Provider value={value}>
-      {children}
+      <SkinContext.Provider value={skin}>{children}</SkinContext.Provider>
       {windows.map((item) => {
         const Viewer = viewers[item.descriptor.kind]
         return (
@@ -424,11 +718,13 @@ function WindowProvider({
           >
             <WindowContent
               title={item.descriptor.title}
+              skin={item.descriptor.skin ?? skin}
               data-window-kind={item.descriptor.kind}
               onPopup={(element) => {
                 if (element) popups.current.set(item.id, element)
                 else popups.current.delete(item.id)
               }}
+              opener={item.opener}
               finalFocus={() =>
                 item.opener?.isConnected ? item.opener : false
               }
@@ -462,29 +758,62 @@ function useWindows() {
   return value
 }
 
-// Two viewers any site can register. An image fills the window's width, and
-// the whole window when maximized. A web page or a PDF shows in a frame at
-// 16:9, and fills the window when maximized.
+// Two viewers any site can register. Each opens no taller than about 70% of
+// the viewport, at its content's ratio, and fills the window when maximized.
+// The window's title bar and padding take about 4rem of that.
 
-function ImageViewer({ src, alt }: { src: string; alt: string }) {
+/** Wide enough for content of this ratio to stay within 70% of the viewport. */
+function widestAt(ratio: number) {
+  return `calc((70dvh - 4rem) * ${ratio})`
+}
+
+/**
+ * An image, at its ratio. Give `width` and `height` (its size in CSS pixels;
+ * the file may be 2x) so the window opens at the right size before the image
+ * loads.
+ */
+function ImageViewer({
+  src,
+  alt,
+  width,
+  height,
+}: {
+  src: string
+  alt: string
+  width?: number
+  height?: number
+}) {
+  // Without a size, the ratio comes from the file once it loads.
+  const [loaded, setLoaded] = React.useState<number>()
+  const ratio = width && height ? width / height : loaded
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       data-slot="window-image"
       src={src}
       alt={alt}
-      className="w-full rounded-inner in-data-maximized:h-full in-data-maximized:object-contain"
+      width={width}
+      height={height}
+      onLoad={(event) => {
+        const { naturalWidth, naturalHeight } = event.currentTarget
+        if (naturalWidth && naturalHeight)
+          setLoaded(naturalWidth / naturalHeight)
+      }}
+      style={ratio ? { maxWidth: widestAt(ratio) } : undefined}
+      className="mx-auto block h-auto w-full rounded-inner in-data-maximized:h-full in-data-maximized:max-w-none! in-data-maximized:object-contain"
     />
   )
 }
 
+/** A web page or a PDF, at 16:9. */
 function WebViewer({ src, title }: { src: string; title: string }) {
   return (
     <iframe
       data-slot="window-web"
       src={src}
       title={title}
-      className="aspect-video w-full rounded-inner bg-muted in-data-maximized:aspect-auto in-data-maximized:h-full"
+      style={{ maxWidth: widestAt(16 / 9) }}
+      className="mx-auto block aspect-video w-full rounded-inner bg-muted in-data-maximized:aspect-auto in-data-maximized:h-full in-data-maximized:max-w-none!"
     />
   )
 }
@@ -493,11 +822,14 @@ export {
   ImageViewer,
   WebViewer,
   Window,
+  WindowAction,
   WindowClose,
   WindowContent,
+  WindowFooter,
   WindowProvider,
   WindowTrigger,
   useWindows,
   type WindowDescriptor,
+  type WindowSkin,
   type WindowViewers,
 }

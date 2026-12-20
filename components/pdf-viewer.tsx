@@ -15,7 +15,10 @@ export default function PdfViewer({
   label: string
 }) {
   return (
-    <div className="flex flex-col gap-3 in-data-maximized:h-full">
+    <div
+      style={{ maxWidth: "calc((70dvh - 6rem) * 4 / 3)" }}
+      className="mx-auto flex w-full flex-col gap-3 in-data-maximized:h-full in-data-maximized:max-w-none!"
+    >
       <iframe
         src={src}
         title={label}

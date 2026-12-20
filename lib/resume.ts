@@ -431,7 +431,8 @@ export const SECTIONS: Section[] = [
             open: imageWindow(
               "1st place in computer repair",
               "/info/computer-repair-award.webp",
-              "Receiving the award for 1st place in computer repair"
+              "Receiving the award for 1st place in computer repair",
+              { width: 591, height: 332 }
             ),
           },
         ],

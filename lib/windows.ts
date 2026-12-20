@@ -22,9 +22,10 @@ export function cardWindow(slug: string, title: string): WindowDescriptor {
 export function imageWindow(
   title: string,
   src: string,
-  alt: string
+  alt: string,
+  size?: { width: number; height: number }
 ): WindowDescriptor {
-  return { kind: "image", title, props: { src, alt } }
+  return { kind: "image", title, props: { src, alt, ...size } }
 }
 
 export function screensWindow(

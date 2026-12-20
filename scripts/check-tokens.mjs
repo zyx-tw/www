@@ -71,6 +71,12 @@ const exempt = {
   // Glyph charts color each cell by its value (color-mix of the data hues)
   // and measure a cell with an off-screen probe.
   "components/glyph-chart.tsx": ["inline style"],
+  // A window's viewer opens at its content's ratio, no taller than 70% of
+  // the viewport: the width cap comes from that ratio, inline, as in ui.
+  "components/ui/window.tsx": ["inline style"],
+  "components/card-window.tsx": ["inline style"],
+  "components/pdf-viewer.tsx": ["inline style"],
+  "components/screens-viewer.tsx": ["inline style"],
   // The map is content: a cockpit display in the color of its phosphor.
   "lib/map-palette.ts": ["color literal"],
 }

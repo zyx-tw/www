@@ -19,7 +19,10 @@ export default function ScreensViewer({
   const [index, setIndex] = useState(0)
   const screen = screens[index]!
   return (
-    <div className="flex flex-col gap-3 in-data-maximized:h-full">
+    <div
+      style={{ maxWidth: "calc((70dvh - 6rem) * 8 / 5)" }}
+      className="mx-auto flex w-full flex-col gap-3 in-data-maximized:h-full in-data-maximized:max-w-none!"
+    >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={screen.src}
