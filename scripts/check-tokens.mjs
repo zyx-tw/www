@@ -39,6 +39,9 @@ const exempt = {
   // theme-color is a meta tag: a color string, not a class (the page's
   // black, --background in app/globals.css).
   "app/layout.tsx": ["inline style", "color literal"],
+  // Black and white there are an alpha mask (the paper's deckled edge), not
+  // colors anyone sees.
+  "lib/card-scene.ts": ["color literal"],
   // The works window draws each screenshot as characters in the
   // screenshot's own colors.
   "lib/ascii-preview.ts": ["color literal"],
