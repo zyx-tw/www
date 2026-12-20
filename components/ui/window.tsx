@@ -69,6 +69,88 @@ function move(
   element.style.setProperty("--window-y", `${y}px`)
 }
 
+// The XP skin's drag trail: while a window is dragged, a full opaque copy
+// of it is stamped at each position it passes, newest on top, the way a
+// desktop that stopped repainting leaves them. They never fade. They sit on
+// one layer over the page and under every window, hidden from assistive
+// technology, and clear when the drag ends, or with "stay" at the next press.
+const TRAIL_MOST = 200
+const TRAIL_LAYER = FIRST_LAYER - 1
+
+type WindowTrail = boolean | "stay"
+
+interface Trail {
+  layer: HTMLDivElement
+  template: HTMLElement
+  frame: number
+  x: number
+  y: number
+}
+
+function startTrail(popup: HTMLElement): Trail {
+  const layer = document.createElement("div")
+  layer.dataset.slot = "window-trail"
+  layer.setAttribute("aria-hidden", "true")
+  layer.inert = true
+  layer.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${TRAIL_LAYER}`
+  document.body.append(layer)
+  const template = popup.cloneNode(true) as HTMLElement
+  // A copy is a picture of the frame: live media and ids stay behind.
+  template
+    .querySelectorAll("iframe, video, canvas, audio, object, embed")
+    .forEach((media) => {
+      const box = document.createElement("div")
+      box.className = (media as HTMLElement).className
+      box.style.cssText = `width:${(media as HTMLElement).offsetWidth}px;height:${(media as HTMLElement).offsetHeight}px;background:var(--muted)`
+      media.replaceWith(box)
+    })
+  for (const node of [template, ...template.querySelectorAll("*")]) {
+    node.removeAttribute("id")
+    node.removeAttribute("role")
+    node.removeAttribute("tabindex")
+    for (const name of [...node.getAttributeNames()])
+      if (name.startsWith("aria-") || name.startsWith("data-base-ui"))
+        node.removeAttribute(name)
+  }
+  for (const name of [
+    "data-open",
+    "data-starting-style",
+    "data-dragging",
+    "data-back",
+  ])
+    template.removeAttribute(name)
+  template.style.width = `${popup.offsetWidth}px`
+  template.style.height = `${popup.offsetHeight}px`
+  template.style.animation = "none"
+  template.style.contain = "layout paint style"
+  // Each copy is its own compositor layer, so a new one paints alone
+  // instead of repainting the copies under it.
+  template.style.willChange = "transform"
+  return { layer, template, frame: 0, x: 0, y: 0 }
+}
+
+function stampTrail(trail: Trail, x: number, y: number) {
+  trail.x = x
+  trail.y = y
+  if (trail.frame) return
+  // One copy per frame, wherever the window is when the frame paints.
+  trail.frame = requestAnimationFrame(() => {
+    trail.frame = 0
+    const copy = trail.template.cloneNode(true) as HTMLElement
+    copy.style.setProperty("--window-x", `${trail.x}px`)
+    copy.style.setProperty("--window-y", `${trail.y}px`)
+    trail.layer.append(copy)
+    if (trail.layer.childElementCount > TRAIL_MOST)
+      trail.layer.firstElementChild?.remove()
+  })
+}
+
+function clearTrail(trail: Trail | null) {
+  if (!trail) return
+  cancelAnimationFrame(trail.frame)
+  trail.layer.remove()
+}
+
 // How far a window may move from the center each way and stay inside the
 // viewport. It opens centered, so the gap on its left at offset 0 is the
 // reach either way (scrollbar gutters included).
@@ -81,11 +163,12 @@ function reach(element: HTMLElement, offset: { x: number; y: number }) {
 }
 
 /**
- * How the frame looks. "plain" is the zyx.tw window; "xp" is a blue title bar
- * window in the style of an early 2000s desktop, drawn in CSS and inline SVG.
- * The skin changes the frame only: what a viewer draws inside stays the same.
+ * How the frame looks. "plain" is the zyx.tw window. "xp" and "aqua" are the
+ * two desktops of 2002: a blue title bar, and a pinstriped one with gel
+ * buttons on the left. Both are drawn in CSS and inline SVG. The skin
+ * changes the frame only: what a viewer draws inside stays the same.
  */
-type WindowSkin = "plain" | "xp"
+type WindowSkin = "plain" | "xp" | "aqua"
 
 // The skin a WindowProvider sets for every window under it.
 const SkinContext = React.createContext<WindowSkin>("plain")
@@ -236,6 +319,11 @@ type WindowContentProps = Omit<WindowPrimitive.Popup.Props, "title" | "ref"> & {
   opener?: HTMLElement | null
   /** The frame's look; defaults to the WindowProvider's skin, else "plain". */
   skin?: WindowSkin
+  /**
+   * XP skin only: dragging leaves a trail of copies. They clear when the drag
+   * ends, or with "stay" at the next press anywhere. Off under reduced motion.
+   */
+  trail?: WindowTrail
 }
 
 // The portal renders its children only while the window is open, so the
@@ -256,6 +344,7 @@ function WindowPopup({
   onPopup,
   opener,
   skin: ownSkin,
+  trail = false,
   ...props
 }: WindowContentProps) {
   const providerSkin = React.useContext(SkinContext)
@@ -285,6 +374,11 @@ function WindowPopup({
   // The XP skin's minimize rolls the window up to its title bar.
   const [shaded, setShaded] = React.useState(false)
   const xp = skin === "xp"
+  // The period skins share the three buttons; CSS puts them in place.
+  const period = skin !== "plain"
+  const Glyph = skin === "aqua" ? AquaGlyph : XpGlyph
+  const trailing = React.useRef<Trail | null>(null)
+  const endTrail = React.useRef(() => {})
 
   const place = (x: number, y: number) =>
     move(ref.current, offset.current, x, y)
@@ -331,6 +425,7 @@ function WindowPopup({
     }
     window.addEventListener("resize", keepInside)
     return () => {
+      endTrail.current()
       observer.disconnect()
       window.removeEventListener("resize", keepInside)
       drop(element)
@@ -395,6 +490,18 @@ function WindowPopup({
     // The body stops taking the pointer while dragging, so an iframe or a
     // canvas under it never swallows the move.
     element.dataset.dragging = ""
+    if (xp && trail && !reducesMotion()) {
+      endTrail.current()
+      const current = startTrail(element)
+      trailing.current = current
+      const end = () => {
+        clearTrail(current)
+        document.removeEventListener("pointerdown", end, true)
+        if (trailing.current === current) trailing.current = null
+        if (endTrail.current === end) endTrail.current = () => {}
+      }
+      endTrail.current = end
+    }
   }
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -406,12 +513,20 @@ function WindowPopup({
       Math.min(state.maxX, Math.max(state.minX, x)),
       Math.min(state.maxY, Math.max(state.minY, y))
     )
+    if (trailing.current)
+      stampTrail(trailing.current, offset.current.x, offset.current.y)
   }
 
   const onPointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
     if (drag.current?.pointer !== event.pointerId) return
     drag.current = null
     delete ref.current?.dataset.dragging
+    if (!trailing.current) return
+    trailing.current = null
+    // "stay" keeps the copies until the next press anywhere on the page.
+    if (trail === "stay")
+      document.addEventListener("pointerdown", endTrail.current, true)
+    else endTrail.current()
   }
 
   return (
@@ -424,7 +539,7 @@ function WindowPopup({
       onPointerDownCapture={(event) => raise(event.currentTarget)}
       onFocusCapture={(event) => raise(event.currentTarget)}
       className={cn(
-        "fixed inset-0 z-(--window-z) m-auto flex h-fit max-h-11/12 w-11/12 max-w-2xl translate-x-(--window-x) translate-y-(--window-y) flex-col rounded-window bg-background text-body text-foreground shadow-window transition-none duration-overlay outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-96 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-96",
+        "fixed inset-0 z-(--window-z) m-auto flex h-fit max-h-11/12 w-11/12 max-w-2xl translate-x-(--window-x) translate-y-(--window-y) flex-col rounded-window bg-background text-body text-foreground shadow-window transition-none duration-overlay outline-none data-dragging:will-change-transform data-open:animate-in data-open:fade-in-0 data-open:zoom-in-96 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-96",
         "data-maximized:h-full data-maximized:max-h-none data-maximized:w-full data-maximized:max-w-none data-maximized:translate-none data-maximized:rounded-none",
         // A phone gets a full-width sheet at the bottom, with no dragging.
         "max-sm:top-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:translate-none",
@@ -450,7 +565,7 @@ function WindowPopup({
         >
           {title}
         </WindowPrimitive.Title>
-        {xp ? (
+        {period ? (
           <>
             <button
               type="button"
@@ -460,7 +575,7 @@ function WindowPopup({
               aria-expanded={!shaded}
               onClick={() => setShaded((value) => !value)}
             >
-              <XpGlyph action="minimize" />
+              <Glyph action="minimize" />
               <span className="sr-only">{shaded ? "Expand" : "Minimize"}</span>
             </button>
             <button
@@ -470,7 +585,7 @@ function WindowPopup({
               className="grid place-items-center max-sm:hidden"
               onClick={toggleMaximized}
             >
-              <XpGlyph action={maximized ? "restore" : "maximize"} />
+              <Glyph action={maximized ? "restore" : "maximize"} />
               <span className="sr-only">
                 {maximized ? "Restore" : "Maximize"}
               </span>
@@ -481,7 +596,7 @@ function WindowPopup({
               render={<button type="button" />}
               className="grid place-items-center"
             >
-              <XpGlyph action="close" />
+              <Glyph action="close" />
               <span className="sr-only">Close</span>
             </WindowPrimitive.Close>
           </>
@@ -516,7 +631,7 @@ function WindowPopup({
         {children}
       </div>
       {/* Muted, not the border token, so the edge shows on a dark page too. */}
-      {xp ? null : <FrameEdges className="text-muted-foreground/40" />}
+      {period ? null : <FrameEdges className="text-muted-foreground/40" />}
     </WindowPrimitive.Popup>
   )
 }
@@ -567,6 +682,34 @@ function WindowAction({
 
 // White glyphs for the XP skin's title bar buttons, our own drawing on a
 // 21px grid.
+// The aqua skin's gel buttons show their marks (x, minus, plus) while the
+// pointer is over the title bar, as that desktop did. Our own drawing.
+function AquaGlyph({
+  action,
+}: {
+  action: "minimize" | "maximize" | "restore" | "close"
+}) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 8 8"
+      className="size-2"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+    >
+      {action === "close" ? (
+        <path d="M1.5 1.5l5 5M6.5 1.5l-5 5" />
+      ) : action === "minimize" ? (
+        <path d="M1 4h6" />
+      ) : (
+        <path d="M1 4h6M4 1v6" />
+      )}
+    </svg>
+  )
+}
+
 function XpGlyph({
   action,
 }: {
@@ -615,6 +758,8 @@ interface WindowDescriptor {
   title: string
   /** Overrides the provider's skin for this window. */
   skin?: WindowSkin
+  /** XP skin only: dragging leaves a trail of copies (see WindowContent). */
+  trail?: WindowTrail
   props?: Record<string, unknown>
 }
 
@@ -719,6 +864,7 @@ function WindowProvider({
             <WindowContent
               title={item.descriptor.title}
               skin={item.descriptor.skin ?? skin}
+              trail={item.descriptor.trail}
               data-window-kind={item.descriptor.kind}
               onPopup={(element) => {
                 if (element) popups.current.set(item.id, element)
@@ -805,12 +951,21 @@ function ImageViewer({
   )
 }
 
-/** A web page or a PDF, at 16:9. */
+// A PDF opens fit to the window's width and refits as the window resizes:
+// Chrome reads view=FitH and navpanes=0 (no page thumbnails eating the
+// width), Firefox reads zoom=page-width.
+function fitPdf(src: string) {
+  const [address, hash] = src.split("#")
+  if (hash || !/\.pdf$/i.test(address!.split("?")[0]!)) return src
+  return `${address}#view=FitH&navpanes=0&zoom=page-width`
+}
+
+/** A web page or a PDF, at 16:9. A PDF fits the window's width. */
 function WebViewer({ src, title }: { src: string; title: string }) {
   return (
     <iframe
       data-slot="window-web"
-      src={src}
+      src={fitPdf(src)}
       title={title}
       style={{ maxWidth: widestAt(16 / 9) }}
       className="mx-auto block aspect-video w-full rounded-inner bg-muted in-data-maximized:aspect-auto in-data-maximized:h-full in-data-maximized:max-w-none!"
@@ -831,5 +986,6 @@ export {
   useWindows,
   type WindowDescriptor,
   type WindowSkin,
+  type WindowTrail,
   type WindowViewers,
 }

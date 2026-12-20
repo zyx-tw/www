@@ -15,12 +15,15 @@ export function CardViewer({
   back,
   title,
   className,
+  flip,
 }: {
   front: string
   back: string
   /** What the card is, for screen readers. */
   title: string
   className?: string
+  /** Draws the flip control elsewhere, such as in a window's footer. */
+  flip?: (turn: () => void) => React.ReactNode
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<{ flip(): void } | null>(null)
@@ -46,18 +49,29 @@ export function CardViewer({
     }
   }, [front, back])
 
+  const turn = () => sceneRef.current?.flip()
+  const canvas = (
+    <canvas
+      ref={canvasRef}
+      role="img"
+      aria-label={title}
+      className="size-full cursor-grab active:cursor-grabbing"
+    />
+  )
+  if (flip)
+    return (
+      <>
+        <div className={className}>{canvas}</div>
+        {flip(turn)}
+      </>
+    )
   return (
     <div className={cn("relative", className)}>
-      <canvas
-        ref={canvasRef}
-        role="img"
-        aria-label={title}
-        className="size-full cursor-grab active:cursor-grabbing"
-      />
+      {canvas}
       <button
         type="button"
         className={cn(cornerLink, "absolute right-0 bottom-0")}
-        onClick={() => sceneRef.current?.flip()}
+        onClick={turn}
       >
         FLIP
       </button>

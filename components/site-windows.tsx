@@ -14,7 +14,8 @@ import {
 /**
  * The site's window kinds. A window opens from a descriptor (plain data, see
  * lib/windows.ts) and stays open while the reader moves between pages; a
- * reload closes it. The heavy viewers load on their first open.
+ * reload closes it. The heavy viewers load on their first open. Every
+ * window wears the Aqua skin.
  */
 const VIEWERS: WindowViewers = {
   image: ImageViewer,
@@ -26,7 +27,11 @@ const VIEWERS: WindowViewers = {
 }
 
 export function SiteWindows({ children }: { children: React.ReactNode }) {
-  return <WindowProvider viewers={VIEWERS}>{children}</WindowProvider>
+  return (
+    <WindowProvider viewers={VIEWERS} skin="aqua">
+      {children}
+    </WindowProvider>
+  )
 }
 
 /** A text button that opens `open` in a window, or brings it to the front. */

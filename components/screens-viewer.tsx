@@ -2,8 +2,7 @@
 
 import { useState } from "react"
 
-import { cn } from "@/lib/utils"
-import { cornerLink } from "@/components/corners"
+import { WindowAction, WindowFooter } from "@/components/ui/window"
 
 /**
  * Screens of a project, one at a time, with a number for each to switch;
@@ -21,7 +20,7 @@ export default function ScreensViewer({
   return (
     <div
       style={{ maxWidth: "calc((70dvh - 6rem) * 8 / 5)" }}
-      className="mx-auto flex w-full flex-col gap-3 in-data-maximized:h-full in-data-maximized:max-w-none!"
+      className="mx-auto flex w-full flex-col in-data-maximized:h-full in-data-maximized:max-w-none!"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
@@ -29,31 +28,24 @@ export default function ScreensViewer({
         alt={screen.alt}
         className="aspect-8/5 w-full rounded-inner bg-muted object-cover object-top in-data-maximized:min-h-0 in-data-maximized:flex-1 in-data-maximized:object-contain"
       />
-      <div className="flex items-center gap-5 text-caption">
+      <WindowFooter>
         {screens.length > 1 &&
           screens.map((item, at) => (
-            <button
+            <WindowAction
               key={item.src}
-              type="button"
-              className={cornerLink}
               aria-current={at === index ? "page" : undefined}
               aria-label={item.alt}
               onClick={() => setIndex(at)}
             >
               {at + 1}
-            </button>
+            </WindowAction>
           ))}
         {site && (
-          <a
-            href={site}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(cornerLink, "ml-auto")}
-          >
+          <WindowAction href={site} className="ml-auto">
             Visit
-          </a>
+          </WindowAction>
         )}
-      </div>
+      </WindowFooter>
     </div>
   )
 }
