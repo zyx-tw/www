@@ -473,6 +473,35 @@ export class AsciiMark {
     this.start()
   }
 
+  /**
+   * The part of the page the mark covers now, from the covered cells; null
+   * before the first read. The screensaver bounces this box.
+   */
+  inkBox(): DOMRect | null {
+    const { cols, rows, mask, cellW, cellH } = this
+    let left = Infinity
+    let right = -1
+    let top = Infinity
+    let bottom = -1
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (mask[row * cols + col] !== 1) continue
+        left = Math.min(left, col)
+        right = Math.max(right, col)
+        top = Math.min(top, row)
+        bottom = Math.max(bottom, row)
+      }
+    }
+    if (right < 0) return null
+    const rect = this.canvas.getBoundingClientRect()
+    return new DOMRect(
+      rect.left + left * cellW,
+      rect.top + top * cellH,
+      (right - left + 1) * cellW,
+      (bottom - top + 1) * cellH
+    )
+  }
+
   /** The first and last columns the mark covers now, from its bounding box. */
   private span() {
     const { mesh, camera, cols } = this

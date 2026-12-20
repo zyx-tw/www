@@ -38,23 +38,13 @@ function busy() {
   )
 }
 
-function Screensaver({
-  idle = 60,
-  active,
-  onActiveChange,
-  className,
-  children,
-}: {
-  /** Seconds without input before it starts. */
-  idle?: number
-  /** Shows it now when true; leave unset to start on idle alone. */
-  active?: boolean
-  /** Called when it starts or ends, by idle or by input. */
-  onActiveChange?: (active: boolean) => void
-  className?: string
-  /** What bounces: a logo, a word, a small 3D scene. */
-  children: React.ReactNode
-}) {
+// On after `idle` seconds without input, off at the next input; `active`
+// turns it on by hand. Shared by both modes.
+function useIdle(
+  idle: number,
+  active: boolean | undefined,
+  onActiveChange: ((active: boolean) => void) | undefined
+) {
   const [idleOn, setIdleOn] = React.useState(false)
   const on = active ?? idleOn
   const changeRef = React.useRef(onActiveChange)
@@ -115,6 +105,27 @@ function Screensaver({
       )
   }, [active])
 
+  return on
+}
+
+function Screensaver({
+  idle = 60,
+  active,
+  onActiveChange,
+  className,
+  children,
+}: {
+  /** Seconds without input before it starts. */
+  idle?: number
+  /** Shows it now when true; leave unset to start on idle alone. */
+  active?: boolean
+  /** Called when it starts or ends, by idle or by input. */
+  onActiveChange?: (active: boolean) => void
+  className?: string
+  /** What bounces: a logo, a word, a small 3D scene. */
+  children: React.ReactNode
+}) {
+  const on = useIdle(idle, active, onActiveChange)
   if (!on) return null
   return <ScreensaverLayer className={className}>{children}</ScreensaverLayer>
 }
@@ -180,4 +191,84 @@ function ScreensaverLayer({
   )
 }
 
-export { Screensaver }
+// How long a moved element takes to glide back home.
+const RETURN_MS = 600
+
+/**
+ * The screensaver in place: after `idle` seconds without input the element
+ * in `ref` keeps its size and starts moving from where it is, in a random
+ * direction, bouncing off the edges of the screen. While it runs the root
+ * carries `data-screensaver`, so anything marked `data-screensaver-hide`
+ * fades out. Any input glides it back home and brings the rest back.
+ *
+ * `box` is the part that bounces when it is smaller than the element (a
+ * mark drawn in the middle of a full screen canvas); it defaults to the
+ * element's own box. Returns whether it is running.
+ */
+function useScreensaver(
+  ref: React.RefObject<HTMLElement | null>,
+  {
+    idle = 60,
+    active,
+    onActiveChange,
+    box,
+  }: {
+    idle?: number
+    active?: boolean
+    onActiveChange?: (active: boolean) => void
+    box?: () => DOMRect | null
+  } = {}
+) {
+  const on = useIdle(idle, active, onActiveChange)
+  const boxRef = React.useRef(box)
+  React.useEffect(() => {
+    boxRef.current = box
+  })
+
+  React.useEffect(() => {
+    const element = ref.current
+    if (!on || !element) return
+    const root = document.documentElement
+    root.dataset.screensaver = ""
+    element.style.transition = ""
+    const start = boxRef.current?.() ?? element.getBoundingClientRect()
+    const angle = Math.random() * Math.PI * 2
+    // An axis with no room to move stays still.
+    let dx = start.width < window.innerWidth ? Math.cos(angle) * SPEED : 0
+    let dy = start.height < window.innerHeight ? Math.sin(angle) * SPEED : 0
+    let x = 0
+    let y = 0
+    let last = performance.now()
+    let frame = 0
+    const step = (now: number) => {
+      // Time based, so a slow machine moves as fast; a hidden tab ends it.
+      const dt = Math.min(0.25, (now - last) / 1000)
+      last = now
+      const minX = -start.left
+      const maxX = window.innerWidth - start.right
+      const minY = -start.top
+      const maxY = window.innerHeight - start.bottom
+      x += dx * dt
+      y += dy * dt
+      if ((x <= minX && dx < 0) || (x >= maxX && dx > 0)) dx = -dx
+      if ((y <= minY && dy < 0) || (y >= maxY && dy > 0)) dy = -dy
+      element.style.translate = `${x}px ${y}px`
+      frame = requestAnimationFrame(step)
+    }
+    frame = requestAnimationFrame(step)
+    return () => {
+      cancelAnimationFrame(frame)
+      delete root.dataset.screensaver
+      element.style.transition = `translate ${RETURN_MS}ms ease-out`
+      element.style.translate = ""
+      window.setTimeout(() => {
+        if (!root.hasAttribute("data-screensaver"))
+          element.style.transition = ""
+      }, RETURN_MS)
+    }
+  }, [on, ref])
+
+  return on
+}
+
+export { Screensaver, useScreensaver }

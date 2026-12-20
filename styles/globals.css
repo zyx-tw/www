@@ -729,3 +729,19 @@ html[data-boot] [data-slot="tv-boot"] {
   transform-style: preserve-3d;
   will-change: transform;
 }
+
+/*
+ * The screensaver in place (useScreensaver): the root carries
+ * data-screensaver while it runs; whatever is marked data-screensaver-hide
+ * fades out, and the pointer hides.
+ */
+[data-screensaver-hide] {
+  transition: opacity 600ms ease-out;
+}
+[data-screensaver] [data-screensaver-hide] {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-screensaver] {
+  cursor: none;
+}
