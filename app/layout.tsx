@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next"
 import { cn } from "@/lib/utils"
 import { attributeRootLayoutRequest } from "@/lib/otel/layout"
 import { MotionProvider } from "@/components/motion-provider"
+import { HomeScreensaver } from "@/components/home-screensaver"
 import { Presence } from "@/components/presence"
 import { SiteWindows } from "@/components/site-windows"
 import { Toaster } from "@/components/ui/sonner"
@@ -103,6 +104,7 @@ export default async function RootLayout({
               <SiteFooter />
             </SiteWindows>
             <Presence />
+            <HomeScreensaver />
             <Toaster position="bottom-right" />
           </MotionProvider>
         </TooltipProvider>

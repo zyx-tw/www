@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect } from "react"
-import { toast } from "sonner"
+import { ZyxMark } from "@/components/zyx-mark"
+import { notify } from "@/components/ui/sonner"
 
 import type { PresenceEvent } from "@/lib/presence"
 
@@ -69,8 +70,11 @@ export function Presence() {
         if (event.type === "hello" && back) return
         const text = presenceText(event)
         if (text)
-          toast(text, {
-            id: event.type === "hello" ? "presence-hello" : undefined,
+          notify({
+            title: "zyx.tw",
+            body: text,
+            icon: <ZyxMark className="w-4" />,
+            skin: "xp",
           })
       }
       source.onerror = () => {
