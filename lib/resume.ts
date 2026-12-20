@@ -277,7 +277,7 @@ export const SECTIONS: Section[] = [
       {
         when: "2026",
         what: "Instructor, Claude Code course",
-        note: "80 attendees",
+        note: "80 attendees on August 5, 2026",
         points: [
           "Wrote the course, Claude Code CLI: Concepts and Practice, and built its hands-on lab platform",
         ],

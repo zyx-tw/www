@@ -3,16 +3,22 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 
 /**
  * A paper certificate in a clear laminated pouch, in millimetres: the pouch
- * is an ID-1 card (85.6 by 54 mm, 3.2 mm corners), the paper inside is a
- * little smaller with a deckled edge. The paper is matte; the pouch is clear
+ * is about an ID-1 card wide (85.6 mm, 3.2 mm corners), and the paper
+ * inside leaves the clear margin the photos show, 3 mm at the sides and
+ * 3.5 mm above and below, with a deckled edge. The paper is matte; the pouch is clear
  * plastic with a clear coat, so the room's light slides over it as it turns.
  *
  * A drag turns the card any way; let go and it eases back to whichever face
  * is nearer. With reduced motion it does not sway or ease: it shows a face
  * and `flip()` turns it over at once. It renders only while something moves.
  */
-const POUCH = { w: 85.6, h: 54, r: 3.2, depth: 0.5 }
-const PAPER = { w: 80.4, h: 51.9 }
+const PAPER = { w: 79.6, h: 51.4 }
+const POUCH = { w: 85.6, h: 58.4, r: 3.2, depth: 0.5 }
+/**
+ * At rest the card leans a little, so the room's light reflects past the
+ * camera and never washes out the print: a turn about each axis, radians.
+ */
+const LEAN = { yaw: 0.22, pitch: -0.16 }
 /** Radians a drag turns per CSS pixel. */
 const DRAG = 0.01
 /** How fast a let-go card comes back, per second. */
@@ -32,6 +38,8 @@ export class CardScene {
   private raf = 0
   private last = 0
   private disposed = false
+  /** The narrow highlight that slides over the film as the card turns. */
+  private streak: THREE.Texture | null = null
 
   constructor(
     private canvas: HTMLCanvasElement,
@@ -94,6 +102,7 @@ export class CardScene {
     outline.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r)
     outline.lineTo(-w / 2, -h / 2 + r)
     outline.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2)
+    const rim = outline.getPoints(24).map((p) => new THREE.Vector3(p.x, p.y, 0))
     const pouch = new THREE.Mesh(
       new THREE.ExtrudeGeometry(outline, {
         depth: POUCH.depth,
@@ -108,11 +117,11 @@ export class CardScene {
       // all that is drawn, so the paper reads through it untouched.
       new THREE.MeshPhysicalMaterial({
         color: 0x000000,
-        roughness: 0.12,
+        roughness: 0.05,
         metalness: 0,
         clearcoat: 1,
-        clearcoatRoughness: 0.03,
-        envMapIntensity: 1.4,
+        clearcoatRoughness: 0.015,
+        envMapIntensity: 0.45,
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -120,6 +129,65 @@ export class CardScene {
     )
     pouch.position.z = -POUCH.depth / 2
     this.card.add(pouch)
+
+    // The margin where the two sheets are sealed: a faint white haze, as
+    // film looks on a dark desk, with the paper cut out of it.
+    const margin = outline.clone()
+    const hole = new THREE.Path()
+    hole.moveTo(-PAPER.w / 2, -PAPER.h / 2)
+    hole.lineTo(-PAPER.w / 2, PAPER.h / 2)
+    hole.lineTo(PAPER.w / 2, PAPER.h / 2)
+    hole.lineTo(PAPER.w / 2, -PAPER.h / 2)
+    hole.lineTo(-PAPER.w / 2, -PAPER.h / 2)
+    margin.holes.push(hole)
+    const haze = new THREE.Mesh(
+      new THREE.ShapeGeometry(margin, 12),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.07,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      })
+    )
+    this.card.add(haze)
+
+    // The light's reflection on the film: a narrow bright band, drawn on the
+    // pouch's face, that slides across as the card turns away from rest and
+    // sits off the card at rest, so it never covers the print there.
+    const face = new THREE.ShapeGeometry(outline, 12)
+    const uv = face.attributes.uv!
+    const position = face.attributes.position!
+    for (let i = 0; i < uv.count; i++)
+      uv.setXY(i, position.getX(i) / w + 0.5, position.getY(i) / h + 0.5)
+    this.streak = band()
+    const gloss = new THREE.MeshBasicMaterial({
+      map: this.streak,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    })
+    for (const z of [POUCH.depth / 2 + 0.16, -POUCH.depth / 2 - 0.16]) {
+      const sheet = new THREE.Mesh(face, gloss)
+      sheet.position.z = z
+      this.card.add(sheet)
+    }
+
+    // The cut edge of the film catches light: a thin bright line on each face.
+    const line = new THREE.BufferGeometry().setFromPoints(rim)
+    const shine = new THREE.LineBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.45,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    for (const z of [POUCH.depth / 2 + 0.15, -POUCH.depth / 2 - 0.15]) {
+      const loop = new THREE.LineLoop(line, shine)
+      loop.position.z = z
+      this.card.add(loop)
+    }
     this.scene.add(this.card)
 
     canvas.style.touchAction = "none"
@@ -168,7 +236,7 @@ export class CardScene {
     canvas.removeEventListener("pointercancel", this.onUp)
     document.removeEventListener("visibilitychange", this.onVisibility)
     this.scene.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
+      if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
         object.geometry.dispose()
         const material = object.material as THREE.MeshStandardMaterial
         material.map?.dispose()
@@ -205,10 +273,17 @@ export class CardScene {
     // A slow sway keeps the light moving over the pouch.
     const sway = this.still ? 0 : 1
     this.card.rotation.set(
-      this.pitch + 0.06 * Math.sin(this.time * 0.7) * sway,
-      this.yaw + 0.12 * Math.sin(this.time * 0.45) * sway,
+      this.pitch + LEAN.pitch + 0.05 * Math.sin(this.time * 0.7) * sway,
+      this.yaw + LEAN.yaw + 0.1 * Math.sin(this.time * 0.45) * sway,
       0
     )
+    if (this.streak) {
+      const turned =
+        1.3 * (this.yaw - this.rest) +
+        0.9 * this.pitch +
+        0.4 * Math.sin(this.time * 0.45) * sway
+      this.streak.offset.x = 0.8 - turned
+    }
     this.renderer.render(this.scene, this.camera)
     if (moving || !this.still) this.raf = requestAnimationFrame(this.tick)
   }
@@ -283,5 +358,25 @@ function deckle() {
   context.closePath()
   context.fill()
   const texture = new THREE.CanvasTexture(canvas)
+  return texture
+}
+
+/** The highlight's texture: one soft, narrow, slanted band of light. */
+function band() {
+  const width = 512
+  const height = 256
+  const canvas = document.createElement("canvas")
+  canvas.width = width
+  canvas.height = height
+  const context = canvas.getContext("2d")!
+  const gradient = context.createLinearGradient(0, 0, width, 0)
+  gradient.addColorStop(0.44, "rgba(255,255,255,0)")
+  gradient.addColorStop(0.5, "rgba(255,255,255,0.55)")
+  gradient.addColorStop(0.56, "rgba(255,255,255,0)")
+  context.setTransform(1, 0, -0.35, 1, 0.175 * height, 0)
+  context.fillStyle = gradient
+  context.fillRect(-width, 0, width * 3, height)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.wrapS = THREE.ClampToEdgeWrapping
   return texture
 }
