@@ -1,0 +1,51 @@
+"use client"
+
+import { lazy } from "react"
+
+import {
+  ImageViewer,
+  WebViewer,
+  WindowProvider,
+  useWindows,
+  type WindowDescriptor,
+  type WindowViewers,
+} from "@/components/ui/window"
+
+/**
+ * The site's window kinds. A window opens from a descriptor (plain data, see
+ * lib/windows.ts) and stays open while the reader moves between pages; a
+ * reload closes it. The heavy viewers load on their first open.
+ */
+const VIEWERS: WindowViewers = {
+  image: ImageViewer,
+  web: WebViewer,
+  card: lazy(() => import("@/components/card-window")),
+  screens: lazy(() => import("@/components/screens-viewer")),
+}
+
+export function SiteWindows({ children }: { children: React.ReactNode }) {
+  return <WindowProvider viewers={VIEWERS}>{children}</WindowProvider>
+}
+
+/** A text button that opens `open` in a window, or brings it to the front. */
+export function OpenWindow({
+  open,
+  className,
+  children,
+}: {
+  open: WindowDescriptor
+  className?: string
+  children: React.ReactNode
+}) {
+  const windows = useWindows()
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-haspopup="dialog"
+      onClick={(event) => windows.open(open, event.currentTarget)}
+    >
+      {children}
+    </button>
+  )
+}
