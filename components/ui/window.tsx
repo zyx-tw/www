@@ -75,6 +75,9 @@ function move(
 // one layer over the page and under every window, hidden from assistive
 // technology, and clear when the drag ends, or with "stay" at the next press.
 const TRAIL_MOST = 200
+// Copies sit in groups, each group one compositor layer: a new copy repaints
+// only the copies of its own group, and the compositor blends a few layers.
+const TRAIL_GROUP = 10
 const TRAIL_LAYER = FIRST_LAYER - 1
 
 type WindowTrail = boolean | "stay"
@@ -83,6 +86,7 @@ interface Trail {
   layer: HTMLDivElement
   template: HTMLElement
   frame: number
+  count: number
   x: number
   y: number
 }
@@ -123,10 +127,7 @@ function startTrail(popup: HTMLElement): Trail {
   template.style.height = `${popup.offsetHeight}px`
   template.style.animation = "none"
   template.style.contain = "layout paint style"
-  // Each copy is its own compositor layer, so a new one paints alone
-  // instead of repainting the copies under it.
-  template.style.willChange = "transform"
-  return { layer, template, frame: 0, x: 0, y: 0 }
+  return { layer, template, frame: 0, count: 0, x: 0, y: 0 }
 }
 
 function stampTrail(trail: Trail, x: number, y: number) {
@@ -139,9 +140,19 @@ function stampTrail(trail: Trail, x: number, y: number) {
     const copy = trail.template.cloneNode(true) as HTMLElement
     copy.style.setProperty("--window-x", `${trail.x}px`)
     copy.style.setProperty("--window-y", `${trail.y}px`)
-    trail.layer.append(copy)
-    if (trail.layer.childElementCount > TRAIL_MOST)
-      trail.layer.firstElementChild?.remove()
+    let group = trail.layer.lastElementChild as HTMLElement | null
+    if (!group || group.childElementCount >= TRAIL_GROUP) {
+      group = document.createElement("div")
+      group.style.cssText = "position:fixed;inset:0;will-change:transform"
+      trail.layer.append(group)
+    }
+    group.append(copy)
+    if (++trail.count > TRAIL_MOST) {
+      const oldest = trail.layer.firstElementChild
+      oldest?.firstElementChild?.remove()
+      if (oldest && !oldest.childElementCount) oldest.remove()
+      trail.count--
+    }
   })
 }
 
@@ -319,6 +330,8 @@ type WindowContentProps = Omit<WindowPrimitive.Popup.Props, "title" | "ref"> & {
   opener?: HTMLElement | null
   /** The frame's look; defaults to the WindowProvider's skin, else "plain". */
   skin?: WindowSkin
+  /** One link out at the right end of the title bar, opened in a new tab. */
+  link?: WindowLink
   /**
    * XP skin only: dragging leaves a trail of copies. They clear when the drag
    * ends, or with "stay" at the next press anywhere. Off under reduced motion.
@@ -344,6 +357,7 @@ function WindowPopup({
   onPopup,
   opener,
   skin: ownSkin,
+  link,
   trail = false,
   ...props
 }: WindowContentProps) {
@@ -470,7 +484,7 @@ function WindowPopup({
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const element = ref.current
     if (!element || maximized || event.button !== 0 || !isWide()) return
-    if ((event.target as Element).closest("button")) return
+    if ((event.target as Element).closest("button, a")) return
     settled.current = true
     const { x, y } = offset.current
     const limit = reach(element, offset.current)
@@ -554,7 +568,7 @@ function WindowPopup({
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
         onDoubleClick={(event) => {
-          if ((event.target as Element).closest("button")) return
+          if ((event.target as Element).closest("button, a")) return
           if (isWide()) toggleMaximized()
         }}
         className="flex shrink-0 items-center gap-1 p-1 pl-4 select-none sm:cursor-grab sm:touch-none sm:active:cursor-grabbing sm:in-data-maximized:cursor-default"
@@ -565,6 +579,18 @@ function WindowPopup({
         >
           {title}
         </WindowPrimitive.Title>
+        {link ? (
+          <a
+            data-slot="window-link"
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 px-2 py-2 text-muted-foreground uppercase hover:text-foreground focus-visible:outline-2"
+          >
+            {link.label}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
         {period ? (
           <>
             <button
@@ -752,12 +778,20 @@ function XpGlyph({
 // viewer for its kind draws what is inside. An open window keeps its place,
 // size and content while the app moves between pages.
 
+/** A link out from a window's title bar: the source, the full page. */
+interface WindowLink {
+  label: string
+  href: string
+}
+
 /** What to open: plain, serializable data, no functions. */
 interface WindowDescriptor {
   kind: string
   title: string
   /** Overrides the provider's skin for this window. */
   skin?: WindowSkin
+  /** One link out at the right end of the title bar. */
+  link?: WindowLink
   /** XP skin only: dragging leaves a trail of copies (see WindowContent). */
   trail?: WindowTrail
   props?: Record<string, unknown>
@@ -865,6 +899,7 @@ function WindowProvider({
               title={item.descriptor.title}
               skin={item.descriptor.skin ?? skin}
               trail={item.descriptor.trail}
+              link={item.descriptor.link}
               data-window-kind={item.descriptor.kind}
               onPopup={(element) => {
                 if (element) popups.current.set(item.id, element)
@@ -985,6 +1020,7 @@ export {
   WindowTrigger,
   useWindows,
   type WindowDescriptor,
+  type WindowLink,
   type WindowSkin,
   type WindowTrail,
   type WindowViewers,

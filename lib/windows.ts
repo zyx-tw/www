@@ -36,22 +36,28 @@ export function screensWindow(
   return {
     kind: "screens",
     title: name,
-    props: site ? { screens, site } : { screens },
+    props: { screens },
+    ...(site && { link: { label: "Visit", href: site } }),
   }
 }
 
-/** A PDF of this site: images of its pages, and a link to open the file. */
+/** A PDF of this site: images of its pages, and Open in the title bar. */
 export function pdfWindow(
   title: string,
   src: string,
   pages: { src: string; width: number; height: number }[]
 ): WindowDescriptor {
-  return { kind: "pdf", title, props: { src, label: title, pages } }
+  return {
+    kind: "pdf",
+    title,
+    props: { label: title, pages },
+    link: { label: "Open", href: src },
+  }
 }
 
 /**
  * A paper: its authors, where it appeared and its abstract, with a link to
- * the publisher's page. Publishers do not allow their pages in a frame.
+ * the publisher's page in the title bar. Publishers do not allow their pages in a frame.
  */
 export function paperWindow(paper: {
   title: string
@@ -62,6 +68,11 @@ export function paperWindow(paper: {
   abstract: string
   href: string
 }): WindowDescriptor {
-  const { title, ...props } = paper
-  return { kind: "paper", title, props }
+  const { title, href, ...props } = paper
+  return {
+    kind: "paper",
+    title,
+    props,
+    link: { label: "IEEE Xplore", href },
+  }
 }
