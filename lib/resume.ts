@@ -45,6 +45,14 @@ export const FACTS: Fact[] = [
 ]
 
 /** A row of a resume list: when, what, and where, linked when it has an address. */
+/** The lab, as its site names it; winlab.tw sends visitors there. */
+export const LAB = { text: "NYCU WinLab", href: "https://www.winlab.tw" }
+/** The advisor, linked to his own site, as his department page does. */
+export const ADVISOR = {
+  text: "Chien-Chao Tseng",
+  href: "https://sites.google.com/view/cctseng",
+}
+
 export type Entry = {
   when: string
   what: string
@@ -52,6 +60,8 @@ export type Entry = {
   href?: string
   /** A muted line under `what`, such as an advisor or a head count. */
   note?: string
+  /** A name in the note that links to its page. */
+  noteLink?: { text: string; href: string }
   /** A paper's authors in print order, as initials; Loki is `ME`. */
   authors?: string[]
   /** The proceedings a paper is in, as a citation names them. */
@@ -208,12 +218,13 @@ export const SECTIONS: Section[] = [
       {
         when: "2025–NOW",
         what: "M.S. Computer Science",
-        note: "Advisor: Chien-Chao Tseng",
+        note: `Advisor: ${ADVISOR.text}`,
+        noteLink: ADVISOR,
         points: [
           "Research: automated frequency coordination (AFC) for 6 GHz Wi-Fi and its compliance testing",
         ],
-        where: "NYCU WinLab",
-        href: "https://www.winlab.tw",
+        where: LAB.text,
+        href: LAB.href,
       },
       {
         when: "2021–2025",
@@ -236,8 +247,8 @@ export const SECTIONS: Section[] = [
           "Carrel: every member asks an agent for machines on the lab's Proxmox VE cluster, through one MCP endpoint",
           "Portal: one site for the lab's meetings, door access, orders and paperwork, open to agents over MCP",
         ],
-        where: "NYCU WinLab",
-        href: "https://www.winlab.tw",
+        where: LAB.text,
+        href: LAB.href,
       },
       {
         when: "2026",

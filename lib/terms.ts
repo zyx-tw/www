@@ -15,7 +15,7 @@ export const TERMS: LegalDoc = {
       paragraphs: [
         [
           {
-            text: "These terms cover zyx.tw and every site under it, run by Loki (詹詠翔) as personal projects. Using a site means you accept these terms.",
+            text: "These terms cover zyx.tw and every site under it, run by 詹詠翔 as personal projects. Using a site means you accept these terms.",
             mark: "Using a site means you accept these terms.",
           },
         ],
@@ -53,7 +53,7 @@ export const TERMS: LegalDoc = {
       paragraphs: [
         [
           {
-            text: "What you submit, such as a URL you shorten, stays yours. You let the site store and serve it so the feature works. Loki may remove any link or content, or block access, when it breaks these terms or puts the sites at risk.",
+            text: "What you submit, such as a URL you shorten, stays yours. You let the site store and serve it so the feature works. 詹詠翔 may remove any link or content, or block access, when it breaks these terms or puts the sites at risk.",
             mark: "stays yours",
           },
         ],
@@ -69,7 +69,7 @@ export const TERMS: LegalDoc = {
             href: "https://github.com/zyx1121/www.zyx.tw",
           },
           {
-            text: " is open under the MIT License. Fonts and other third-party files in it keep their own licenses. The zyx mark, the writing and the images are Loki's unless a page says otherwise. Other names and logos belong to their owners.",
+            text: " is open under the MIT License. Fonts and other third-party files in it keep their own licenses. The zyx mark, the writing and the images are 詹詠翔's unless a page says otherwise. Other names and logos belong to their owners.",
             mark: "open under the MIT License",
           },
         ],
@@ -80,7 +80,7 @@ export const TERMS: LegalDoc = {
       paragraphs: [
         [
           {
-            text: "As far as the law allows, Loki is not liable for any loss that comes from using the sites or from not being able to use them.",
+            text: "As far as the law allows, 詹詠翔 is not liable for any loss that comes from using the sites or from not being able to use them.",
             mark: "not liable for any loss",
           },
         ],

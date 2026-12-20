@@ -25,16 +25,26 @@ export const MARK = {
   sway: [0.55, 0.18],
   /** Radians per second of each sway. */
   swaySpeed: [0.35, 0.23],
-  /** Radians a drag turns the mark per CSS pixel. */
-  drag: 0.008,
-  /** The spring that brings a thrown mark back to face front. */
-  stiffness: 6,
-  damping: 3,
+  /** A drag turns the mark on a ball this share of the shorter side wide. */
+  ball: 0.7,
+  /** How fast a thrown mark's spin dies away, per second. */
+  friction: 1.6,
+  /** How fast the mark eases back to its sway once the spin is gone, per second. */
+  settle: 1.4,
+  /** The light near the pointer: how much it adds, and its reach in rows. */
+  spot: 0.6,
+  spotReach: 70,
   /** Frames between reads of the covered cells. */
   maskEvery: 3,
   /** Vertical field of view, in degrees. */
   fov: 30,
 } as const
+
+/** The light when nothing moves: from the upper left, in front. */
+const LIGHT = new THREE.Vector3(-0.45, 0.55, 0.7).normalize()
+/** No turn: the mark faces front. */
+const REST = new THREE.Quaternion()
+const SWAY = new THREE.Euler()
 
 const STILL = 0
 const ENTER = 1
@@ -79,6 +89,7 @@ uniform float uRun;
 uniform vec2 uSpan;
 uniform vec4 uTiming;
 uniform float uOut;
+uniform vec2 uPointer;
 
 // A small integer hash to [0, 1): random per run, steady within one.
 float hash(float x, float y, float z) {
@@ -114,7 +125,11 @@ void main() {
     gl_FragColor = vec4(uInk, halo * 0.8);
     return;
   }
-  float glyph = clamp(floor(shade.r * (uGlyphs - 1.0) + 0.5), 1.0, uGlyphs - 1.0);
+  // The pointer is a light: cells near it are lit, so their glyphs are
+  // denser. Cells are taller than wide, so distance counts in rows.
+  vec2 toPointer = (cell - uPointer) * vec2(uCell.x / uCell.y, 1.0);
+  float light = clamp(shade.r + SPOT * exp(-dot(toPointer, toPointer) / SPOT_REACH), 0.0, 1.0);
+  float glyph = clamp(floor(light * (uGlyphs - 1.0) + 0.5), 1.0, uGlyphs - 1.0);
   if (uPhase > 0.5) {
     float x = clamp((cell.x - uSpan.x) / max(uSpan.y - uSpan.x, 1.0), 0.0, 1.0);
     bool noise;
@@ -175,9 +190,13 @@ export class AsciiMark {
   private last = 0
   private time = 0
   private frame = 0
-  private yaw = 0
-  private spin = 0
-  private dragging: { x: number; t: number; id: number } | null = null
+  /** The turn a drag or a throw adds to the sway. */
+  private turn = new THREE.Quaternion()
+  /** Its spin, as an axis times radians per second. */
+  private spin = new THREE.Vector3()
+  private dragging: { at: THREE.Vector3; t: number; id: number } | null = null
+  /** The pointer over the page, in CSS pixels, once it has moved. */
+  private pointer: { x: number; y: number } | null = null
   /** Sway amplitude, 0 for reduced motion. */
   private motion = 1
   private phase = STILL
@@ -202,7 +221,7 @@ export class AsciiMark {
       fragmentShader: SHADE_FRAGMENT,
       uniforms: {
         // From the upper left, in front.
-        uLight: { value: new THREE.Vector3(-0.45, 0.55, 0.7).normalize() },
+        uLight: { value: LIGHT.clone() },
       },
     })
     this.mesh = new THREE.Mesh(buildShapeGeometry(shape), this.shadeMaterial)
@@ -210,7 +229,10 @@ export class AsciiMark {
 
     this.glyphMaterial = new THREE.ShaderMaterial({
       vertexShader: GLYPH_VERTEX,
-      fragmentShader: GLYPH_FRAGMENT,
+      fragmentShader: GLYPH_FRAGMENT.replace(
+        "SPOT_REACH",
+        MARK.spotReach.toFixed(1)
+      ).replace("SPOT", MARK.spot.toFixed(2)),
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -237,6 +259,7 @@ export class AsciiMark {
           ),
         },
         uOut: { value: 0 },
+        uPointer: { value: new THREE.Vector2(-1e4, -1e4) },
       },
     })
     this.glyphScene.add(
@@ -247,6 +270,8 @@ export class AsciiMark {
     canvas.addEventListener("pointermove", this.onPointerMove)
     canvas.addEventListener("pointerup", this.onPointerUp)
     canvas.addEventListener("pointercancel", this.onPointerUp)
+    canvas.addEventListener("touchstart", this.onTouchStart, { passive: false })
+    window.addEventListener("pointermove", this.onHover, { passive: true })
   }
 
   /** Fit the grid to the canvas. */
@@ -342,6 +367,8 @@ export class AsciiMark {
     this.canvas.removeEventListener("pointermove", this.onPointerMove)
     this.canvas.removeEventListener("pointerup", this.onPointerUp)
     this.canvas.removeEventListener("pointercancel", this.onPointerUp)
+    this.canvas.removeEventListener("touchstart", this.onTouchStart)
+    window.removeEventListener("pointermove", this.onHover)
     this.mesh.geometry.dispose()
     this.shadeMaterial.dispose()
     this.glyphMaterial.dispose()
@@ -355,32 +382,71 @@ export class AsciiMark {
     this.last = now
     this.time += dt * this.motion
     if (!this.dragging) {
-      // A spring back to the nearest whole turn, so a throw spins and then
-      // settles facing front.
-      const rest = Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2
-      this.spin +=
-        (-(this.yaw - rest) * MARK.stiffness - this.spin * MARK.damping) * dt
-      this.yaw += this.spin * dt
+      // A throw keeps spinning, slows, and then the turn eases away, so the
+      // mark comes back to its sway.
+      const rate = this.spin.length()
+      if (rate > 1e-4) {
+        const step = new THREE.Quaternion().setFromAxisAngle(
+          this.spin.clone().divideScalar(rate),
+          rate * dt
+        )
+        this.turn.premultiply(step)
+      }
+      this.spin.multiplyScalar(Math.exp(-MARK.friction * dt))
+      const ease = (1 - Math.exp(-MARK.settle * dt)) * Math.max(0, 1 - rate / 2)
+      this.turn.slerp(REST, ease)
     }
+    this.light()
     this.draw()
     const settled =
       !this.dragging &&
-      Math.abs(this.spin) < 1e-3 &&
-      Math.abs(this.yaw - Math.round(this.yaw / (Math.PI * 2)) * Math.PI * 2) <
-        1e-3
+      this.spin.length() < 1e-3 &&
+      this.turn.angleTo(REST) < 1e-3
     // Held still, the loop stops once the mark has settled.
     if (this.motion || !settled) this.raf = requestAnimationFrame(this.tick)
+  }
+
+  /**
+   * Light from the pointer, from in front of the page; with no pointer, a
+   * light that circles slowly. Held still, the light stays upper left.
+   */
+  private light() {
+    const light = this.shadeMaterial.uniforms.uLight!.value as THREE.Vector3
+    const spot = this.glyphMaterial.uniforms.uPointer!.value as THREE.Vector2
+    const pointer = this.pointer
+    if (!this.motion) {
+      light.copy(LIGHT)
+      spot.set(-1e4, -1e4)
+      return
+    }
+    // A drag turns the mark; the light stays where the pointer left it.
+    if (this.dragging) return
+    if (pointer) {
+      const half = Math.min(this.width, this.height) / 2
+      light.set(
+        (pointer.x - this.width / 2) / half,
+        -(pointer.y - this.height / 2) / half,
+        0.55
+      )
+      spot.set(pointer.x / this.cellW, pointer.y / this.cellH)
+    } else {
+      const a = this.time * 0.6
+      light.set(Math.cos(a) * 0.8, Math.sin(a) * 0.8, 0.55)
+      spot.set(-1e4, -1e4)
+    }
+    light.normalize()
   }
 
   private draw() {
     if (!this.cols || !this.atlas) return
     const [swayY, swayX] = MARK.sway
     const [speedY, speedX] = MARK.swaySpeed
-    this.mesh.rotation.set(
+    SWAY.set(
       swayX * Math.sin(this.time * speedX) * this.motion,
-      this.yaw + swayY * Math.sin(this.time * speedY) * this.motion,
+      swayY * Math.sin(this.time * speedY) * this.motion,
       0
     )
+    this.mesh.quaternion.setFromEuler(SWAY).premultiply(this.turn)
     const renderer = this.renderer
     renderer.setRenderTarget(this.target)
     renderer.render(this.shadeScene, this.camera)
@@ -500,16 +566,49 @@ export class AsciiMark {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top }
   }
 
+  /**
+   * A point on the drag's ball (an arcball): over the mark's middle it is on
+   * a sphere, farther out on a sheet that meets it, so a drag turns the mark
+   * any way, smoothly, with no axis to lock.
+   */
+  private onBall(event: PointerEvent) {
+    const { x, y } = this.local(event)
+    const r = (Math.min(this.width, this.height) * MARK.ball) / 2
+    const v = new THREE.Vector3(
+      (x - this.width / 2) / r,
+      -(y - this.height / 2) / r,
+      0
+    )
+    const d2 = v.x * v.x + v.y * v.y
+    v.z = d2 <= 0.5 ? Math.sqrt(1 - d2) : 0.5 / Math.sqrt(d2)
+    return v.normalize()
+  }
+
+  /** On a phone, a touch on the mark turns it instead of moving the page. */
+  private onTouchStart = (event: TouchEvent) => {
+    const touch = event.touches[0]
+    if (!touch || event.touches.length > 1) return
+    const rect = this.canvas.getBoundingClientRect()
+    if (this.covers(touch.clientX - rect.left, touch.clientY - rect.top))
+      event.preventDefault()
+  }
+
+  private onHover = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" && !this.dragging) return
+    this.pointer = this.local(event)
+    if (this.motion) this.start()
+  }
+
   private onPointerDown = (event: PointerEvent) => {
     const { x, y } = this.local(event)
     if (!this.covers(x, y)) return
     this.canvas.setPointerCapture(event.pointerId)
     this.dragging = {
-      x: event.clientX,
+      at: this.onBall(event),
       t: event.timeStamp,
       id: event.pointerId,
     }
-    this.spin = 0
+    this.spin.set(0, 0, 0)
     this.canvas.dataset.dragging = ""
     this.start()
   }
@@ -522,17 +621,26 @@ export class AsciiMark {
       else delete this.canvas.dataset.over
       return
     }
-    const turn = (event.clientX - dragging.x) * MARK.drag
+    const at = this.onBall(event)
+    const step = new THREE.Quaternion().setFromUnitVectors(dragging.at, at)
     const dt = Math.max(1 / 240, (event.timeStamp - dragging.t) / 1000)
-    dragging.x = event.clientX
+    dragging.at = at
     dragging.t = event.timeStamp
-    this.yaw += turn
+    this.turn.premultiply(step)
     // The spin it is thrown with, from the last few moves.
-    this.spin += (turn / dt - this.spin) * 0.5
+    const angle = 2 * Math.acos(Math.min(1, step.w))
+    const axis = new THREE.Vector3(step.x, step.y, step.z)
+    const now =
+      axis.lengthSq() > 1e-12
+        ? axis.normalize().multiplyScalar(angle / dt)
+        : new THREE.Vector3()
+    this.spin.lerp(now, 0.5)
   }
 
   private onPointerUp = (event: PointerEvent) => {
     if (this.dragging?.id !== event.pointerId) return
+    // A drag that stopped before letting go throws nothing.
+    if (event.timeStamp - this.dragging.t > 80) this.spin.set(0, 0, 0)
     this.dragging = null
     delete this.canvas.dataset.dragging
   }

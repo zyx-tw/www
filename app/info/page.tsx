@@ -84,23 +84,41 @@ function Value({ text, href }: { text: string; href?: string }) {
   )
 }
 
+/** `text` with the words of `link` in it as a link. */
+function Linked({
+  text,
+  link,
+}: {
+  text: string
+  link?: { text: string; href: string }
+}) {
+  const at = link ? text.indexOf(link.text) : -1
+  if (!link || at < 0) return <>{text}</>
+  return (
+    <>
+      {text.slice(0, at)}
+      <Value text={link.text} href={link.href} />
+      {text.slice(at + link.text.length)}
+    </>
+  )
+}
+
 /** One line of a list: when, what with the line under it, and where. */
 function Row({ entry, className }: { entry: Entry; className?: string }) {
-  const { when, what, note, authors, where, href } = entry
+  const { when, what, note, noteLink, authors, where, href } = entry
   return (
     <li className={cn("flex gap-x-5", className)}>
       <span className="w-28 shrink-0 text-caption leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
-        {/* What is still going on is marked, as a note marks its terms. */}
-        {/now$/i.test(when) ? (
-          <span className="bg-(--mark)/20 text-(--mark)">{when}</span>
-        ) : (
-          when
-        )}
+        {when}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
         <span className="text-pretty">
           {unbroken(what)}
-          {note && <span className="block text-muted-foreground">{note}</span>}
+          {note && (
+            <span className="block text-muted-foreground">
+              <Linked text={note} link={noteLink} />
+            </span>
+          )}
           {/* A paper's authors in print order, his own name standing out. */}
           {authors && (
             <span className="block text-muted-foreground">
@@ -149,9 +167,15 @@ export default async function InfoPage() {
           enterRow(2)
         )}
       >
-        {INFO.bio.map((line) => (
-          <p key={line}>{line}</p>
-        ))}
+        <p>
+          {INFO.bio.map((part) =>
+            typeof part === "string" ? (
+              part
+            ) : (
+              <Value key={part.href} text={part.text} href={part.href} />
+            )
+          )}
+        </p>
       </div>
 
       {/* Facts: a muted label column, then the value. */}

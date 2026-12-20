@@ -76,11 +76,23 @@ function citation({ when, what, authors, proceedings, pages, href }: Entry) {
   ].join("\n")
 }
 
+/** `text` set for TeX, with the words of `link` in it as a link. */
+function linked(text: string, to?: { text: string; href: string }) {
+  const at = to ? text.indexOf(to.text) : -1
+  if (!to || at < 0) return tex(text)
+  return (
+    tex(text.slice(0, at)) +
+    link(to.href, tex(to.text)) +
+    tex(text.slice(at + to.text.length))
+  )
+}
+
 /** Where, what and when: a degree, a job or an award, then what he did. */
-function row({ when, what, note, where, href, points }: Entry) {
+function row({ when, what, note, noteLink, where, href, points }: Entry) {
   const place = href ? link(href, tex(where)) : tex(where)
+  const aside = note ? ` (${linked(note, noteLink)})` : ""
   return [
-    `\\row{${place}}{${tex(what)}${note ? ` (${tex(note)})` : ""}}{${period(when)}}`,
+    `\\row{${place}}{${tex(what)}${aside}}{${period(when)}}`,
     ...(points
       ? [
           "\\begin{itemize}[label={\\textbullet},leftmargin=12pt,itemsep=1pt]",

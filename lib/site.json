@@ -5,7 +5,7 @@
       "path": "/",
       "label": "Home",
       "markdown": "/index.md",
-      "summary": "who Loki is, three facts with their records, and a link to every page",
+      "summary": "who 詹詠翔 is, three facts with their records, and a link to every page",
       "changeFrequency": "monthly",
       "priority": 1
     },
@@ -42,7 +42,7 @@
       "label": "Writing",
       "tip": "notes on Claude Code",
       "markdown": "/map.md",
-      "summary": "how Loki works with Claude Code: every note, with what to read first",
+      "summary": "how 詹詠翔 works with Claude Code: every note, with what to read first",
       "nav": true,
       "changeFrequency": "weekly",
       "priority": 0.8
