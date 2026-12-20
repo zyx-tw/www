@@ -62,6 +62,9 @@ export default async function Project({
     ...(project.code
       ? [{ label: "Code", value: bare(project.code), href: project.code }]
       : []),
+    ...(project.docs
+      ? [{ label: "Docs", value: bare(project.docs), href: project.docs }]
+      : []),
   ]
   const sections = project.sections ?? []
   // Rows below the first screen all enter together: the decoder caps the

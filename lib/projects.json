@@ -427,7 +427,7 @@
       {
         "title": "A desk of your own",
         "body": [
-          "Every member gets the same budget, and spends it as they like: 8 small machines, or one large one. A project group gets a second budget of its own.",
+          "Every member gets the same budget, and spends it as they like: 8 small machines, or 2 large ones. A project group gets a second budget of its own.",
           "A machine is a full VM (Debian or Ubuntu, with Docker and cloud-init) or a lighter container. Each member also has private networks, so machines talk to each other and to nobody else."
         ],
         "figure": {
@@ -499,14 +499,14 @@
                 "16 GiB of memory",
                 "80 GiB of disk"
               ],
-              "text": "A member's whole CPU and memory budget in one machine."
+              "text": "Half a member's CPU and memory budget in one machine."
             }
           ]
         },
         "points": [
           {
             "term": "Machines",
-            "text": "8, with 8 vCPU, 16 GiB of memory and 100 GiB of disk between them."
+            "text": "8, with 16 vCPU, 32 GiB of memory and 200 GiB of disk between them."
           },
           {
             "term": "Names",
@@ -522,7 +522,7 @@
           },
           {
             "term": "Snapshots",
-            "text": "4 per machine."
+            "text": "200 GiB."
           }
         ]
       },
@@ -530,7 +530,7 @@
         "title": "Publish and deploy",
         "body": [
           "One call puts a service on the internet: a domain with a certificate, or a public port. Names outside the member's own and fixed ports go to an admin as a request.",
-          "A repository on GitHub links to a machine once. After that every push builds, switches the machine to the new release and watches its health for 60 seconds. A failing release rolls back by itself."
+          "A repository on GitHub links to a machine once. After that every push builds, switches the machine to the new release and checks its health for 60 seconds, or rolls back. An app from an image runs only while it has requests."
         ],
         "figure": {
           "kind": "diagram",
@@ -625,8 +625,8 @@
       {
         "title": "How it is built",
         "body": [
-          "The control plane is one Go service. It serves MCP, signs members in with the lab's Keycloak account, checks every request against the quota and runs it as a durable job, so a dropped connection never loses a machine.",
-          "Under it are the cluster's own parts: Proxmox VE for machines, EVPN and VXLAN for each member's networks, and Caddy for HTTPS. A reconciler compares the cluster with the records every 5 minutes."
+          "The control plane is one Go service. It serves MCP, signs members in with Keycloak, checks every request against the quota and runs it as a durable job, so a dropped connection never loses a machine.",
+          "Under it are the cluster's own parts: Proxmox VE for machines, EVPN and VXLAN for each member's networks, and Caddy for HTTPS. The core runs machines, networks and quotas; plugins on the nodes add snapshots, backups, shared databases and HPC jobs."
         ],
         "figure": {
           "kind": "diagram",
@@ -640,7 +640,7 @@
             "        │                 │                 │",
             " ╭──────┴───────╮ ╭───────┴──────╮ ╭────────┴─────╮",
             " │ PROXMOX VE   │ │ NETWORK      │ │ GATEWAY      │",
-            " │ 4 nodes      │ │ EVPN, VXLAN  │ │ Caddy, HTTPS │",
+            " │ 5 nodes      │ │ EVPN, VXLAN  │ │ Caddy, HTTPS │",
             " │ VMs and CTs  │ │ WireGuard    │ │ TCP and UDP  │",
             " ╰──────────────╯ ╰──────────────╯ ╰──────────────╯"
           ],
@@ -652,13 +652,13 @@
             "│ Go, SQLite           │",
             "╰─┬────────────────────╯",
             "  ├─ PROXMOX VE",
-            "  │  4 nodes, VMs and CTs",
+            "  │  5 nodes, VMs and CTs",
             "  ├─ NETWORK",
             "  │  EVPN, VXLAN, WireGuard",
             "  ╰─ GATEWAY",
             "     Caddy, HTTPS, ports"
           ],
-          "alt": "An agent reaches the Carrel control plane over MCP. The control plane, written in Go, drives three things: Proxmox VE with 4 nodes, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports).",
+          "alt": "An agent reaches the Carrel control plane over MCP. The control plane, written in Go, drives three things: Proxmox VE with 5 nodes, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports).",
           "steps": [
             {
               "label": "Agent",
@@ -681,8 +681,8 @@
               "label": "Proxmox",
               "lit": [
                 "PROXMOX VE",
-                "4 nodes, VMs and CTs",
-                "4 nodes",
+                "5 nodes, VMs and CTs",
+                "5 nodes",
                 "VMs and CTs"
               ],
               "text": "Machines are VMs and containers on 4 Proxmox VE nodes."
@@ -713,12 +713,12 @@
       {
         "title": "In numbers",
         "body": [
-          "Carrel has run the lab's machines since October 2026. The cluster figures are from its public status page on 2026-11-12, and the use from its usage report on 2026-12-18."
+          "Carrel has run the lab's machines since October 2026. Cluster figures are from 2026-12-20, use from 2026-12-18."
         ],
         "points": [
           {
             "term": "Cluster",
-            "text": "4 nodes with 160 CPU threads, 503 GiB of memory and 2,125 GiB of disk."
+            "text": "5 nodes on 2 sites: 192 CPU threads, 753 GiB of memory, 3,636 GiB of disk."
           },
           {
             "term": "In use",
@@ -726,7 +726,7 @@
           },
           {
             "term": "Tools",
-            "text": "84 MCP tools: 66 for members and 18 for admins."
+            "text": "144 core MCP tools: 88 for members, 56 for admins."
           }
         ]
       }
@@ -736,7 +736,8 @@
       "image": "/previews/carrel.webp",
       "dither": "/previews/carrel-dither.webp",
       "focus": "50% 50%"
-    }
+    },
+    "docs": "https://carrel.zyx.tw/docs"
   },
   {
     "slug": "golem",

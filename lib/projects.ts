@@ -37,6 +37,8 @@ export type Project = {
   href?: string
   /** Its source code, when the repository is public. */
   code?: string
+  /** Its public documentation, shown under Details. */
+  docs?: string
   /** What it is for, in about 32 characters: the row shows it on one line. */
   purpose: string
   /** Its page at /project/<slug>: a few short paragraphs, one idea each. */
