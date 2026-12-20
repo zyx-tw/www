@@ -100,9 +100,13 @@ export function Presence() {
         start()
         return
       }
-      waiting = new AbortController()
+      const ask = new AbortController()
+      waiting = ask
       navigator.locks
-        .request(LOCK, { signal: waiting.signal }, () => {
+        .request(LOCK, { signal: ask.signal }, () => {
+          // Granted after this tab let go (hidden, or unmounted): hand the
+          // lock straight back.
+          if (ask.signal.aborted || !alive) return
           waiting = null
           return new Promise<void>((resolve) => {
             release = resolve
