@@ -26,7 +26,11 @@ const VIEWERS: WindowViewers = {
 }
 
 export function SiteWindows({ children }: { children: React.ReactNode }) {
-  return <WindowProvider viewers={VIEWERS}>{children}</WindowProvider>
+  return (
+    <WindowProvider viewers={VIEWERS} skin="xp">
+      {children}
+    </WindowProvider>
+  )
 }
 
 /** A text button that opens `open` in a window, or brings it to the front. */
