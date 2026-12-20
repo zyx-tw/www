@@ -1,4 +1,12 @@
+import cvPages from "@/lib/cv-pages.json"
 import { EMAIL } from "@/lib/profile"
+import {
+  boardWindow,
+  cardWindow,
+  imageWindow,
+  pdfWindow,
+  type WindowDescriptor,
+} from "@/lib/windows"
 
 import { projectPath, projects } from "@/lib/projects"
 import { SOCIAL } from "@/lib/site"
@@ -37,7 +45,13 @@ export function isMe(author: string) {
 }
 
 /** A labelled fact; one with `href` renders as a link. */
-export type Fact = { label: string; value: string; href?: string }
+export type Fact = {
+  label: string
+  value: string
+  href?: string
+  /** What the value opens in a window on Info, instead of a new tab. */
+  open?: WindowDescriptor
+}
 
 export const FACTS: Fact[] = [
   { label: "From", value: "Changhua, Taiwan" },
@@ -60,7 +74,12 @@ export const FACTS: Fact[] = [
     href: "https://orcid.org/0009-0007-7012-9888",
   },
   // The same CV set in LaTeX: scripts/cv.ts writes it from this file.
-  { label: "CV", value: "PDF", href: "/info.pdf" },
+  {
+    label: "CV",
+    value: "PDF",
+    href: "/info.pdf",
+    open: pdfWindow("CV", "/info.pdf", cvPages),
+  },
 ]
 
 /** A row of a resume list: when, what, and where, linked when it has an address. */
@@ -79,6 +98,8 @@ export type Entry = {
   href?: string
   /** A muted line under `what`, such as an advisor or a head count. */
   note?: string
+  /** Words of `what` that open a window: a photo, a certificate. */
+  windows?: { text: string; open: WindowDescriptor }[]
   /** A name in the note that links to its page. */
   noteLink?: { text: string; href: string }
   /**
@@ -90,6 +111,8 @@ export type Entry = {
   proceedings?: string
   /** A paper's pages in its proceedings. */
   pages?: string
+  /** A paper's abstract as published, shown in its window on Info. */
+  abstract?: string
   /**
    * What he did there, a line each. The PDF and the Markdown twin carry
    * them; a row of the page does not have the room.
@@ -121,6 +144,20 @@ const WORKS: Entry[] = projects.map((project) => ({
 
 /** Public repositories and school work that have no page on Project. */
 const REPOS: Entry[] = [
+  {
+    when: "2026",
+    what: "Controller board for a vacuum sealer",
+    where: "vacuum-controller",
+    windows: [
+      {
+        text: "Controller board for a vacuum sealer",
+        open: boardWindow(
+          "vacuum-controller",
+          "Controller board for a vacuum sealer"
+        ),
+      },
+    ],
+  },
   {
     when: "2026",
     what: "Now playing inside Claude Code",
@@ -315,6 +352,8 @@ export const SECTIONS: Section[] = [
         pages: "236–240",
         where: "APWCS 2026",
         href: "https://doi.org/10.1109/APWCS71511.2026.11742901",
+        abstract:
+          "To enable Wi-Fi operation in the 6 GHz band while protecting incumbent services, Automatic Frequency Coordination (AFC) serves as the key interference-mitigation mechanism. To certify AFC compliance, the Wi-Fi Alliance (WFA) defined the AFC Device Compliance Test Plan and released the AFC DUT (device under test) Test Harness as its reference implementation. The harness, however, exhibits vendor lock-in on both ends: the Control App must be cross-compiled and installed on each DUT, and the spectrum-analyzer driver supplied with the harness targets only one instrument vendor, an instrument that not every compliance laboratory can afford. In this paper, we propose a single-host automation architecture that opens both ends to extension without rebuilding the harness. On the DUT side, we relocate the Control App from the DUT to the Test Harness host and drive each DUT through Secure Shell (SSH) with an externally configurable command mapping table that decouples abstract control intents from device-specific commands. On the instrument side, we introduce a vendor-neutral spectrum-analyzer module behind the existing test-script interface so that any commercial analyzer can be supported by adding a single driver file. Our evaluation across three vendor DUTs confirms that the proposed architecture preserves the existing Test Harness and Test Scripts while removing per-DUT cross-compilation and per-instrument rebuilds, reducing each new DUT or analyzer to a configuration edit or a single driver file.",
       },
       {
         when: "2025",
@@ -347,6 +386,8 @@ export const SECTIONS: Section[] = [
         pages: "1–5",
         where: "APWCS 2025",
         href: "https://doi.org/10.1109/APWCS67981.2025.11151927",
+        abstract:
+          "Satellite Internet of things (SIoTs) plays an important role in delivering wireless services in the maritime industry. However, the presence of link bandwidth fluctuation or wireless security threats in the network would cause packet loss and the network reliability degradation. Considering the long transmission latency between the satellite and the wireless device on the ground, packet retransmission might not be efficient. In this paper, we adopt the software defined networking and propose a Network Coding assisted Distributed Routing (CodedMyRoute) scheme to support the reliable packet forwarding in satellite networks. Specifically, CodedMyRoute actively monitors the network condition and utilizes the available link bandwidth to adaptively introduce redundancy for wireless transmission failure recovery. Therefore, packets can be delivered reliably. Moreover, the proposed CodedMyRoute is integrated into the open source programming protocol-independent packet processors (P4) switch, and the evaluation results present the improved end-to-end reliability.",
       },
       {
         when: "2024",
@@ -368,6 +409,8 @@ export const SECTIONS: Section[] = [
         pages: "139–144",
         where: "ICS 2024",
         href: "https://doi.org/10.1109/ICS64339.2024.00032",
+        abstract:
+          "Federal Communications Commission (FCC) opens the usage of the 6 GHz frequency band for Wi-Fi to accommodate the growing service demands. To better coordinate the licensed services, the Automatic Frequency Coordination (AFC) system is developed so that Wi-Fi can utilize the available channels over the 6 GHz frequency band for service delivery without interfering with the existing licensed services. In this paper, we investigate and resolve the challenge of deploying the AFC system in Taiwan via the Open AFC project. Specifically, a data format conversion procedure is proposed to integrate Taiwan's available terrain data into the AFC system. Current results not only show the compatibility and precision of the conversion but also illustrate the possibility of deploying the AFC system for Wi-Fi 6E/7 in Taiwan.",
       },
     ],
   },
@@ -384,16 +427,59 @@ export const SECTIONS: Section[] = [
       {
         when: "2021",
         what: "Level B technician, computer hardware fabrication",
+        windows: [
+          {
+            text: "Level B technician, computer hardware fabrication",
+            open: cardWindow(
+              "computer-hardware-b",
+              "Level B technician, computer hardware fabrication"
+            ),
+          },
+        ],
         where: "Ministry of Labor",
       },
       {
         when: "2020",
         what: "1st place in computer repair",
+        windows: [
+          {
+            text: "1st place in computer repair",
+            open: imageWindow(
+              "1st place in computer repair",
+              "/info/computer-repair-award.webp",
+              "Receiving the award for 1st place in computer repair",
+              { width: 591, height: 332 }
+            ),
+          },
+        ],
         where: "National Vocational High School Skills Competition",
       },
       {
         when: "2019–2020",
         what: "Level C technician: hardware, software design, software application",
+        windows: [
+          {
+            text: "hardware",
+            open: cardWindow(
+              "computer-hardware-c",
+              "Level C technician, computer hardware fabrication"
+            ),
+          },
+          {
+            text: "software design",
+            open: cardWindow(
+              "software-design-c",
+              "Level C technician, computer software design"
+            ),
+          },
+          {
+            text: "software application",
+            open: cardWindow(
+              "software-application-c",
+              "Level C technician, computer software application"
+            ),
+          },
+        ],
         where: "Ministry of Labor",
       },
     ],

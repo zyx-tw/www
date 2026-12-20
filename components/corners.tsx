@@ -194,6 +194,7 @@ export function TopCorners({
        and 88px. */
     <header
       data-slot="corner-band"
+      data-screensaver-hide
       className={cn(
         scrolls && "fixed inset-x-0 top-0 z-50 h-16 bg-background lg:h-22"
       )}
@@ -279,7 +280,10 @@ export function BottomCorners({
 
   if (scrolls) {
     return (
-      <footer className="mt-auto flex items-end gap-5 px-(--gutter) pb-(--gutter) text-body text-foreground">
+      <footer
+        data-screensaver-hide
+        className="mt-auto flex items-end gap-5 px-(--gutter) pb-(--gutter) text-body text-foreground"
+      >
         {links && (
           <CornerScope at="bottom-left">
             <div
@@ -302,7 +306,7 @@ export function BottomCorners({
   }
 
   return (
-    <footer>
+    <footer data-screensaver-hide>
       {links && (
         // Ends 124px from the right edge: the copyright, its inset and a
         // 20px gap.

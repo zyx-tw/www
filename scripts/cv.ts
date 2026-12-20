@@ -1,12 +1,15 @@
 /**
  * The CV on Info, set in LaTeX. Writes public/info.tex from lib/resume.ts
  * and compiles public/info.pdf from it, so the page, its Markdown twin and
- * the PDF say the same thing.
+ * the PDF say the same thing. Each page of the PDF is also drawn as an image
+ * (public/info-<n>.webp, listed in lib/cv-pages.json): the CV window shows
+ * those, because a browser's own PDF viewer in a frame keeps its own zoom.
  *
  *   bun run cv <font>     write info.tex, then compile info.pdf
  *   bun run cv --check    fail when info.tex is not what resume.ts gives
  *
- * Compiling needs tectonic on the PATH and <font>, the path of a font file
+ * Compiling needs tectonic, pdftoppm and ImageMagick (magick) on the PATH
+ * and <font>, the path of a font file
  * (.ttf or .otf) with Traditional Chinese: his name and the title of one
  * paper are Chinese.
  */
@@ -14,6 +17,7 @@ import { spawnSync } from "node:child_process"
 import {
   copyFileSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -35,6 +39,7 @@ import site from "../lib/site.json"
 const PUBLIC = new URL("../public/", import.meta.url).pathname
 const TEX = join(PUBLIC, "info.tex")
 const PDF = join(PUBLIC, "info.pdf")
+const PAGES = new URL("../lib/cv-pages.json", import.meta.url).pathname
 
 const CJK = /[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+/g
 
@@ -217,8 +222,33 @@ try {
     console.error("tectonic failed: is it on the PATH?")
     process.exit(1)
   }
+  // Each page at 200 dpi: an A4 page is 1654 px wide, sharp at 2x in a
+  // window up to 827 px wide.
+  const run = (command: string, args: string[]) => {
+    const { status } = spawnSync(command, args, { cwd: work, stdio: "inherit" })
+    if (status !== 0) {
+      console.error(`${command} failed: is it on the PATH?`)
+      process.exit(1)
+    }
+  }
+  run("pdftoppm", ["-png", "-r", "200", "info.pdf", "page"])
+  const pngs = readdirSync(work)
+    .filter((name) => /^page-\d+\.png$/.test(name))
+    .sort()
+  for (const name of readdirSync(PUBLIC))
+    if (/^info-\d+\.webp$/.test(name)) rmSync(join(PUBLIC, name))
+  const pages = pngs.map((png, index) => {
+    const src = `info-${index + 1}.webp`
+    run("magick", [png, "-quality", "88", join(PUBLIC, src)])
+    const size = spawnSync("magick", ["identify", "-format", "%w %h", png], {
+      cwd: work,
+      encoding: "utf8",
+    }).stdout.split(" ")
+    return { src: `/${src}`, width: Number(size[0]), height: Number(size[1]) }
+  })
   writeFileSync(TEX, source)
   copyFileSync(join(work, "info.pdf"), PDF)
+  writeFileSync(PAGES, JSON.stringify(pages, null, 2) + "\n")
 } finally {
   rmSync(work, { recursive: true, force: true })
 }

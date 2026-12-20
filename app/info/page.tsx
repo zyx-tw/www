@@ -2,6 +2,8 @@ import { cn } from "@/lib/utils"
 import { column, enterRow, page } from "@/lib/layout"
 
 import { GitLog } from "@/components/git-log"
+import { OpenWindow } from "@/components/site-windows"
+import { paperWindow } from "@/lib/windows"
 import { SectionTitle } from "@/components/section-title"
 
 import { Hero, HeroTitle } from "@/components/hero"
@@ -103,9 +105,56 @@ function Linked({
   )
 }
 
+/** A paper with an abstract opens from its title. */
+function paper(entry: Entry): Entry["windows"] {
+  const { what, authors, abstract, href, proceedings, pages, when } = entry
+  if (!abstract || !authors || !href || !proceedings) return undefined
+  const venue = [proceedings, when, pages && `pp. ${pages}`]
+    .filter(Boolean)
+    .join(", ")
+  return [
+    {
+      text: what,
+      open: paperWindow({
+        title: what,
+        authors,
+        mine: authors.flatMap((author, at) => (isMe(author) ? [at] : [])),
+        venue,
+        abstract,
+        href,
+      }),
+    },
+  ]
+}
+
+/** `text` with the words of each window in it as buttons that open it. */
+function Opens({
+  text,
+  windows = [],
+}: {
+  text: string
+  windows?: Entry["windows"]
+}) {
+  const parts: React.ReactNode[] = []
+  let rest = text
+  for (const { text: words, open } of windows) {
+    const at = rest.indexOf(unbroken(words))
+    if (at < 0) continue
+    parts.push(rest.slice(0, at))
+    parts.push(
+      <OpenWindow key={words} open={open} className={LINK}>
+        {unbroken(words)}
+      </OpenWindow>
+    )
+    rest = rest.slice(at + unbroken(words).length)
+  }
+  parts.push(rest)
+  return <>{parts}</>
+}
+
 /** One line of a list: when, what with the line under it, and where. */
 function Row({ entry, className }: { entry: Entry; className?: string }) {
-  const { when, what, note, noteLink, authors, where, href } = entry
+  const { when, what, note, noteLink, authors, where, href, windows } = entry
   return (
     <li className={cn("flex gap-x-5", className)}>
       <span className="w-28 shrink-0 text-caption leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
@@ -113,7 +162,7 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
         <span className="text-pretty">
-          {unbroken(what)}
+          <Opens text={unbroken(what)} windows={windows ?? paper(entry)} />
           {note && (
             <span className="block text-muted-foreground">
               <Linked text={note} link={noteLink} />
@@ -180,14 +229,20 @@ export default async function InfoPage() {
 
       {/* Facts: a muted label column, then the value. */}
       <dl className="flex flex-col gap-y-(--row)">
-        {PAGE_FACTS.map(({ label, value, href }, index) => (
+        {PAGE_FACTS.map(({ label, value, href, open }, index) => (
           <div
             key={label}
             className={cn("flex gap-x-5", enterRow(FIRST_FACT_ROW + index))}
           >
             <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
             <dd>
-              <Value text={value} href={href} />
+              {open ? (
+                <OpenWindow open={open} className={LINK}>
+                  {value}
+                </OpenWindow>
+              ) : (
+                <Value text={value} href={href} />
+              )}
             </dd>
           </div>
         ))}

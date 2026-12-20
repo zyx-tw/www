@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next"
 import { cn } from "@/lib/utils"
 import { attributeRootLayoutRequest } from "@/lib/otel/layout"
 import { MotionProvider } from "@/components/motion-provider"
+import { SiteWindows } from "@/components/site-windows"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { fontVariables } from "@/lib/fonts"
 
@@ -11,7 +12,7 @@ import { HomeMark } from "@/components/home-mark"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { MapSky } from "@/components/map-sky"
-import { TvBoot, TvStatic } from "@/components/tv"
+import { TvStatic } from "@/components/tv"
 import { systems } from "@/lib/map"
 import { projects } from "@/lib/projects"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site"
@@ -71,9 +72,6 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      // TvBoot's script sets `data-boot` on <html> before React hydrates
-      // (components/tv.tsx), so React would report that attribute.
-      suppressHydrationWarning
       // A stable gutter keeps the centered column from moving when a page
       // gains or loses its scrollbar. One edge only, so the left corners stay
       // one gutter from the window's edge on every page. `dark`: the site is
@@ -87,16 +85,17 @@ export default async function RootLayout({
       {/* Body text is 16px at every width, phones included. Pages fill the
           viewport so the footer sits low. */}
       <body className="flex min-h-dvh flex-col text-body">
-        <TvBoot />
         <SiteJsonLd />
         <TooltipProvider>
           <MotionProvider>
             <TvStatic />
             <MapSky />
             <HomeMark />
-            <SiteHeader projectNames={PROJECT_NAMES} />
-            {children}
-            <SiteFooter />
+            <SiteWindows>
+              <SiteHeader projectNames={PROJECT_NAMES} />
+              {children}
+              <SiteFooter />
+            </SiteWindows>
           </MotionProvider>
         </TooltipProvider>
       </body>

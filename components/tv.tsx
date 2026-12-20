@@ -5,10 +5,6 @@ import { useEffect, useRef } from "react"
 
 import { LEAVE_EVENT } from "./page-decode"
 
-/** Session storage key: the set is already on in this tab. */
-const ON_KEY = "tv-on"
-/** How long the power-on plays, as the keyframes in globals.css. */
-const BOOT_MS = 900
 /** How long the static lingers once the next page is in. */
 const SETTLE_MS = 160
 /** The static stops by this time even if the page never changes. */
@@ -16,37 +12,6 @@ const LONGEST_MS = 1500
 /** The static's resolution: coarse, so each grain reads as a block. */
 const NOISE_W = 160
 const NOISE_H = 90
-
-/**
- * Runs before the first paint: on the first page of a tab, and unless the
- * visitor asks for less motion, marks the root so the power-on plays.
- */
-const BOOT_SCRIPT = `try{if(!sessionStorage.getItem("${ON_KEY}")&&!matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.dataset.boot="";sessionStorage.setItem("${ON_KEY}","1")}}catch(e){}`
-
-/**
- * The TV frame turning on, once per tab: the picture opens out from a bright
- * line across the middle of the screen. The script and the screen are in the
- * server's HTML, so the page never shows before the set is on.
- */
-export function TvBoot() {
-  useEffect(() => {
-    const root = document.documentElement
-    if (!("boot" in root.dataset)) return
-    const timer = window.setTimeout(() => delete root.dataset.boot, BOOT_MS)
-    return () => window.clearTimeout(timer)
-  }, [])
-
-  return (
-    <>
-      <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
-      <div aria-hidden="true" data-slot="tv-boot">
-        <div data-part="top" />
-        <div data-part="bottom" />
-        <div data-part="line" />
-      </div>
-    </>
-  )
-}
 
 /**
  * Static between pages, as when the set changes channel: it starts as the

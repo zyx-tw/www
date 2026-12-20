@@ -12,6 +12,7 @@ import type { AsciiMark } from "@/lib/ascii-mark"
 import sceneFile from "@/lib/home-scene.json"
 import { glyphFont } from "@/lib/glyph-grid"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
+import { useScreensaver } from "@/components/ui/screensaver"
 
 /** The mark as saved from 3d.zyx.tw, with the rounder edges the home uses. */
 const SHAPE = { ...sceneFile.shape, bevel: 0.12 } as SceneV1["shape"]
@@ -68,6 +69,13 @@ export function HomeMark() {
   const reducedMotion = useReducedMotion()
   const home = usePathname() === "/"
   const shown = useRef(home)
+  // A minute without input on the home: the corners fade and the mark,
+  // still its size, drifts off the middle and bounces off the edges.
+  useScreensaver(ref, {
+    idle: 60,
+    active: home ? undefined : false,
+    box: () => markRef.current?.inkBox() ?? null,
+  })
 
   useEffect(() => {
     shown.current = home
