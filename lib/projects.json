@@ -4,6 +4,16 @@
     "name": "AIntern",
     "year": 2026,
     "href": "https://aintern.zyx.tw",
+    "screens": [
+      {
+        "src": "/project/aintern/canvas.webp",
+        "alt": "A leave request workflow on the AIntern canvas, paused at the manager's review"
+      },
+      {
+        "src": "/project/aintern/review.webp",
+        "alt": "The manager's review of a leave request in AIntern, with approve and send back"
+      }
+    ],
     "purpose": "an AI intern for any team",
     "intro": [
       "Office work is full of forms, checks and sign-offs. In AIntern, a person describes the work in plain words, and an agent builds it as a workflow on a live canvas.",
@@ -844,6 +854,16 @@
     "year": 2026,
     "href": "https://portal.winlab.tw",
     "code": "https://github.com/NYCU-WinLab/portal",
+    "screens": [
+      {
+        "src": "/project/portal/home.webp",
+        "alt": "WinLab Portal's home page with the next lab meeting and the daily tools, shown with made-up members"
+      },
+      {
+        "src": "/project/portal/chat.webp",
+        "alt": "A channel in WinLab Portal's chat, shown with made-up members and messages"
+      }
+    ],
     "purpose": "WinLab's member portal",
     "intro": [
       "WinLab members book rooms, file receipts, sign documents, order meals and open the lab door through one portal.",
