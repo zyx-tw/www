@@ -2,8 +2,8 @@
 
 /*
  * www.zyx.tw is black, one theme only: #000 under off-white text (#ededed,
- * softer than pure white for long reading), with the page 20px in from every
- * edge on a phone and 32px from lg up. The `dark` class on <html> (layout.tsx)
+ * softer than pure white for long reading). The gutter (20px on a phone, 32px
+ * from lg up) and the text rhythm come from ui.zyx.tw's layout. The `dark` class on <html> (layout.tsx)
  * gives the home mark its bright colors and its glow.
  */
 :root {
@@ -16,27 +16,8 @@
   --border: rgb(237 237 237 / 14%);
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;
-  --gutter: 1.25rem;
-  /* The text's rhythm, grown with the gutter: the space between rows of a
-     list, from a heading to what it heads, and between blocks, and the
-     line height of running text. A phone takes the first set, lg up the
-     second. Rows < heading < blocks. */
-  --row: 1rem;
-  --lead: 1.5rem;
-  --block: 6rem;
-  --text-leading: 1.75rem;
   color-scheme: dark;
 }
-@media (width >= 64rem) {
-  :root {
-    --gutter: 2rem;
-    --row: 1.25rem;
-    --lead: 2rem;
-    --block: 8rem;
-    --text-leading: 1.875rem;
-  }
-}
-
 /* A project's screenshot is often dark itself: a 1px line in the border
    color keeps its edge on the black page. */
 [data-slot="project-picture"] {

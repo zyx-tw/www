@@ -2,13 +2,13 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useState } from "react"
 
 import {
   cornerLink,
   CornerLabel,
   CornerTip,
   TopCorners,
+  useColumnUnderCorners,
 } from "@/components/corners"
 import { enter } from "@/lib/layout"
 
@@ -49,43 +49,6 @@ export function fillsViewport(pathname: string) {
     pathname === "/project" ||
     /^\/map(\/[^/]+)?$/.test(pathname)
   )
-}
-
-/**
- * Whether text can pass under the top corners: true while the page's column
- * (its <main>, less its padding) reaches across a top corner's words. On a
- * wide screen the column sits between the corners and the header needs no
- * band; on a narrower one it runs under them. Measured, not a breakpoint,
- * because the corners' width changes with the page's trail.
- */
-export function useColumnUnderCorners(active: boolean, pathname: string) {
-  const [under, setUnder] = useState(true)
-  useEffect(() => {
-    if (!active) return
-    const measure = () => {
-      const header = document.querySelector('header[data-slot="corner-band"]')
-      const main = document.querySelector("main")
-      if (!header || !main) return
-      const box = main.getBoundingClientRect()
-      const style = getComputedStyle(main)
-      const left = box.left + parseFloat(style.paddingLeft)
-      const right = box.right - parseFloat(style.paddingRight)
-      const range = document.createRange()
-      setUnder(
-        Array.from(header.children).some((corner) => {
-          range.selectNodeContents(corner)
-          const words = range.getBoundingClientRect()
-          return words.width > 0 && words.left < right && words.right > left
-        })
-      )
-    }
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(document.documentElement)
-    void document.fonts.ready.then(measure)
-    return () => observer.disconnect()
-  }, [active, pathname])
-  return under
 }
 
 export function SiteHeader({
