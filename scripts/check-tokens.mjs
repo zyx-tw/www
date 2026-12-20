@@ -42,6 +42,9 @@ const exempt = {
   // Black and white there are an alpha mask (the paper's deckled edge), not
   // colors anyone sees.
   "lib/card-scene.ts": ["color literal"],
+  // A copy of the ui registry's button (zyx-tw/ui): its press scales, so
+  // its transition names scale with the colors.
+  "components/ui/button.tsx": ["arbitrary value"],
   // The works window draws each screenshot as characters in the
   // screenshot's own colors.
   "lib/ascii-preview.ts": ["color literal"],
@@ -93,9 +96,9 @@ const classRules = [
   // box, inner for a row inside a window and the checkbox, full for pills, or
   // none to clear a library's radius.
   {
-    name: "radius (use rounded-control, rounded-inner or rounded-full)",
+    name: "radius (use rounded-control, rounded-inner, rounded-window or rounded-full)",
     regex:
-      /\brounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?(?!-(?:none|inner|control|full)\b)(?:-[\w-]+)?(?![\w-])/g,
+      /\brounded(?:-(?:t|b|l|r|s|e|tl|tr|bl|br|ss|se|es|ee))?(?!-(?:none|inner|control|full|window)\b)(?:-[\w-]+)?(?![\w-])/g,
   },
   {
     name: "palette color",

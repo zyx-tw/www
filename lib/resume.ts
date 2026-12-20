@@ -1,4 +1,5 @@
 import { EMAIL } from "@/lib/profile"
+import { cardWindow, imageWindow, type WindowDescriptor } from "@/lib/windows"
 
 import { projectPath, projects } from "@/lib/projects"
 import { SOCIAL } from "@/lib/site"
@@ -79,8 +80,8 @@ export type Entry = {
   href?: string
   /** A muted line under `what`, such as an advisor or a head count. */
   note?: string
-  /** A photo of it under public/, opened from `what`. */
-  photo?: string
+  /** Words of `what` that open a window: a photo, a certificate. */
+  windows?: { text: string; open: WindowDescriptor }[]
   /** A name in the note that links to its page. */
   noteLink?: { text: string; href: string }
   /**
@@ -386,17 +387,58 @@ export const SECTIONS: Section[] = [
       {
         when: "2021",
         what: "Level B technician, computer hardware fabrication",
+        windows: [
+          {
+            text: "Level B technician, computer hardware fabrication",
+            open: cardWindow(
+              "computer-hardware-b",
+              "Level B technician, computer hardware fabrication"
+            ),
+          },
+        ],
         where: "Ministry of Labor",
       },
       {
         when: "2020",
         what: "1st place in computer repair",
-        photo: "/info/computer-repair-award.webp",
+        windows: [
+          {
+            text: "1st place in computer repair",
+            open: imageWindow(
+              "1st place in computer repair",
+              "/info/computer-repair-award.webp",
+              "Receiving the award for 1st place in computer repair"
+            ),
+          },
+        ],
         where: "National Vocational High School Skills Competition",
       },
       {
         when: "2019–2020",
         what: "Level C technician: hardware, software design, software application",
+        windows: [
+          {
+            text: "hardware",
+            open: cardWindow(
+              "computer-hardware-c",
+              "Level C technician, computer hardware fabrication"
+            ),
+          },
+          {
+            text: "software design",
+            open: cardWindow(
+              "software-design-c",
+              "Level C technician, computer software design"
+            ),
+          },
+          {
+            text: "software application",
+            open: cardWindow(
+              "software-application-c",
+              "Level C technician, computer software application"
+            ),
+          },
+        ],
         where: "Ministry of Labor",
       },
     ],

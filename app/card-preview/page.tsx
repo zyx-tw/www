@@ -5,8 +5,10 @@ import { CardViewer } from "@/components/card-viewer"
 const CARDS: Record<string, string> = {
   "computer-hardware-b": "Level B technician certificate, computer hardware",
   "computer-hardware-c": "Level C technician certificate, computer hardware",
-  "software-design-c": "Level C technician certificate, computer software design",
-  "software-application-c": "Level C technician certificate, computer software application",
+  "software-design-c":
+    "Level C technician certificate, computer software design",
+  "software-application-c":
+    "Level C technician certificate, computer software application",
 }
 
 /** A dev-only stage for the certificate viewer until the window ships. */
