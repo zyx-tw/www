@@ -26,6 +26,8 @@ const skippedDirs = new Set([
 const exempt = {
   // The stylesheet defines the tokens themselves.
   "styles/globals.css": "all",
+  // The site's own stylesheet sets www's black theme over the shared tokens.
+  "app/globals.css": ["color literal"],
   // Open Graph images render through Satori, which takes inline styles and
   // literal colors, not Tailwind classes or CSS variables.
   "components/og-image.tsx": "all",
