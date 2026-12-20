@@ -10,7 +10,6 @@ import {
   TopCorners,
 } from "@/components/corners"
 import { enter } from "@/lib/layout"
-import { cn } from "@/lib/utils"
 
 import { PAGES } from "@/lib/site"
 
@@ -39,6 +38,14 @@ function trailOf(pathname: string, names: Record<string, string>) {
   )
 }
 
+/**
+ * The home and the map's chart (/map, /map/<system>) fill the viewport and
+ * do not scroll; every other page does.
+ */
+export function fillsViewport(pathname: string) {
+  return pathname === "/" || /^\/map(\/[^/]+)?$/.test(pathname)
+}
+
 export function SiteHeader({
   projectNames,
 }: {
@@ -46,44 +53,43 @@ export function SiteHeader({
   projectNames: Record<string, string>
 }) {
   const pathname = usePathname()
-  const home = pathname === "/"
+  const fills = fillsViewport(pathname)
 
   return (
     <TopCorners
       home="/"
       label="zyx, home"
       trail={trailOf(pathname, projectNames)}
-      // Fixed on the home, which does not scroll. Elsewhere the corners sit
-      // at the top of the page and scroll away with it: nothing fixed covers
-      // the content, so nothing shows through under the header or behind
-      // Safari's status bar.
-      className={cn(enter, !home && "absolute")}
+      // Fixed everywhere. On a page that scrolls the corners sit on a solid
+      // band of the page color, so text passing under them never shows
+      // through.
+      className={enter}
+      scrolls={!fills}
       foldNav
-      // The home's shell lists the pages, so the home shows no nav.
+      // Every page, the home too, shows the nav; on a phone it folds behind
+      // MENU.
       nav={
-        home ? undefined : (
-          <nav aria-label="Main">
-            <ul className="flex gap-7">
-              {NAV.map(({ path, label, tip }) => {
-                const current =
-                  pathname === path || pathname.startsWith(`${path}/`)
-                return (
-                  <li key={path} className="flex">
-                    <CornerTip tip={tip}>
-                      <Link
-                        href={path}
-                        aria-current={current ? "page" : undefined}
-                        className={cornerLink}
-                      >
-                        <CornerLabel current={current}>{label}</CornerLabel>
-                      </Link>
-                    </CornerTip>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-        )
+        <nav aria-label="Main">
+          <ul className="flex gap-7">
+            {NAV.map(({ path, label, tip }) => {
+              const current =
+                pathname === path || pathname.startsWith(`${path}/`)
+              return (
+                <li key={path} className="flex">
+                  <CornerTip tip={tip}>
+                    <Link
+                      href={path}
+                      aria-current={current ? "page" : undefined}
+                      className={cornerLink}
+                    >
+                      <CornerLabel current={current}>{label}</CornerLabel>
+                    </Link>
+                  </CornerTip>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
       }
     />
   )

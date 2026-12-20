@@ -61,6 +61,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      // TvBoot's script sets `data-boot` on <html> before React hydrates
+      // (components/tv.tsx), so React would report that attribute.
+      suppressHydrationWarning
       // A stable gutter keeps the centered column from moving when a page
       // gains or loses its scrollbar. One edge only, so the left corners stay
       // one gutter from the window's edge on every page. `dark`: the site is

@@ -1,44 +1,35 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { enter } from "@/lib/layout"
-import { cn } from "@/lib/utils"
-
-const LINK =
-  "terminal-link underline decoration-muted-foreground/40 underline-offset-4"
+import { BottomCorners, cornerLink } from "@/components/corners"
+import { fillsViewport } from "@/components/site-header"
+import { enterFooter } from "@/lib/layout"
 
 /**
- * The end of every page but the home: Privacy and Terms on the left, the
- * copyright on the right, one line of small text 12px above the bottom. It
- * sits in the page and scrolls with it: nothing is fixed over the content,
- * so nothing shows through behind Safari's toolbar. The home has none: its
- * shell sits on the bottom line.
+ * The bottom corners on every page: Privacy and Terms at the bottom left,
+ * the copyright at the bottom right, in the header's link style. On a page
+ * that scrolls they are its last line, so nothing fixed sits over the
+ * content behind Safari's toolbar; on a page that fills the viewport they
+ * stay fixed in the corners.
  */
 export function SiteFooter() {
-  const home = usePathname() === "/"
-  if (home) return null
-
-  // A prerendered page keeps the year it was built in.
-  const year = new Date().getFullYear()
+  const fills = fillsViewport(usePathname())
   return (
-    <footer
-      className={cn(
-        "relative mt-auto flex justify-between gap-x-5 px-(--gutter) pb-(--gutter) text-caption text-muted-foreground",
-        enter
-      )}
-    >
-      <p className="flex gap-x-5">
-        <a href="/privacy" className={LINK}>
-          Privacy
-        </a>
-        <a href="/terms" className={LINK}>
-          Terms
-        </a>
-      </p>
-      <p className="tabular-nums" suppressHydrationWarning>
-        © {year}
-      </p>
-    </footer>
+    <BottomCorners
+      scrolls={!fills}
+      className={enterFooter}
+      links={
+        <>
+          <Link href="/privacy" className={cornerLink}>
+            Privacy
+          </Link>
+          <Link href="/terms" className={cornerLink}>
+            Terms
+          </Link>
+        </>
+      }
+    />
   )
 }

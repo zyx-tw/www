@@ -32,16 +32,6 @@
 }
 
 /*
- * The home's shell (components/home-shell.tsx): in the bottom left, its last
- * line's baseline on the corners' inset, as the logo's top is at the top.
- * Half a rem is the part of a body line below its baseline.
- */
-@utility shell-dock {
-  bottom: calc(var(--bezel) + var(--gutter) - 0.5rem);
-  width: calc(100% - 2 * (var(--bezel) + 1.25rem));
-}
-
-/*
  * The map's wireframe (components/star-map.tsx) is drawn at half size and
  * shown at full size, so each of its pixels is a square of four.
  */
