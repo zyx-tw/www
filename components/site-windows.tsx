@@ -21,6 +21,7 @@ const VIEWERS: WindowViewers = {
   image: ImageViewer,
   web: WebViewer,
   card: lazy(() => import("@/components/card-window")),
+  board: lazy(() => import("@/components/board-window")),
   screens: lazy(() => import("@/components/screens-viewer")),
   pdf: lazy(() => import("@/components/pdf-viewer")),
   paper: lazy(() => import("@/components/paper-viewer")),

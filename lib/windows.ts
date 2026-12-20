@@ -19,6 +19,18 @@ export function cardWindow(slug: string, title: string): WindowDescriptor {
   }
 }
 
+/** A circuit board as a 3D model to turn over: a GLB under /info/boards. */
+export function boardWindow(slug: string, title: string): WindowDescriptor {
+  return {
+    kind: "board",
+    title,
+    props: {
+      model: `/info/boards/${slug}.glb`,
+      label: `${title}, the assembled board`,
+    },
+  }
+}
+
 export function imageWindow(
   title: string,
   src: string,

@@ -1,6 +1,7 @@
 import cvPages from "@/lib/cv-pages.json"
 import { EMAIL } from "@/lib/profile"
 import {
+  boardWindow,
   cardWindow,
   imageWindow,
   pdfWindow,
@@ -143,6 +144,20 @@ const WORKS: Entry[] = projects.map((project) => ({
 
 /** Public repositories and school work that have no page on Project. */
 const REPOS: Entry[] = [
+  {
+    when: "2026",
+    what: "Controller board for a vacuum sealer",
+    where: "vacuum-controller",
+    windows: [
+      {
+        text: "Controller board for a vacuum sealer",
+        open: boardWindow(
+          "vacuum-controller",
+          "Controller board for a vacuum sealer"
+        ),
+      },
+    ],
+  },
   {
     when: "2026",
     what: "Now playing inside Claude Code",
