@@ -79,6 +79,8 @@ export type Entry = {
   href?: string
   /** A muted line under `what`, such as an advisor or a head count. */
   note?: string
+  /** A photo of it under public/, opened from `what`. */
+  photo?: string
   /** A name in the note that links to its page. */
   noteLink?: { text: string; href: string }
   /**
@@ -389,6 +391,7 @@ export const SECTIONS: Section[] = [
       {
         when: "2020",
         what: "1st place in computer repair",
+        photo: "/info/computer-repair-award.webp",
         where: "National Vocational High School Skills Competition",
       },
       {

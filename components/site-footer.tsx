@@ -4,7 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 
 import { BottomCorners, cornerLink, CornerTip } from "@/components/corners"
-import { fillsViewport } from "@/components/site-header"
+import { fillsViewport, useColumnUnderCorners } from "@/components/site-header"
 import { enterFooter } from "@/lib/layout"
 import { PAGES } from "@/lib/site"
 
@@ -15,16 +15,20 @@ const LEGAL = PAGES.filter(
 /**
  * The bottom corners on every page: Privacy and Terms at the bottom left,
  * the copyright at the bottom right, in the header's link style, each with
- * a tip like the nav's. On a page
- * that scrolls they are its last line, so nothing fixed sits over the
- * content behind Safari's toolbar; on a page that fills the viewport they
- * stay fixed in the corners.
+ * a tip like the nav's. They follow the header: where the column clears
+ * the corners (wide screens) or the page fills the viewport, they stay
+ * fixed and clear in the corners, and the page's bottom padding keeps its
+ * last line above them; where the column runs under the corners (phones),
+ * they are the page's last line, so nothing fixed sits over the content
+ * behind Safari's toolbar.
  */
 export function SiteFooter() {
-  const fills = fillsViewport(usePathname())
+  const pathname = usePathname()
+  const fills = fillsViewport(pathname)
+  const under = useColumnUnderCorners(!fills, pathname)
   return (
     <BottomCorners
-      scrolls={!fills}
+      scrolls={!fills && under}
       className={enterFooter}
       links={
         <>

@@ -58,7 +58,7 @@ export function fillsViewport(pathname: string) {
  * band; on a narrower one it runs under them. Measured, not a breakpoint,
  * because the corners' width changes with the page's trail.
  */
-function useColumnUnderCorners(active: boolean, pathname: string) {
+export function useColumnUnderCorners(active: boolean, pathname: string) {
   const [under, setUnder] = useState(true)
   useEffect(() => {
     if (!active) return

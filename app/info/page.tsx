@@ -105,7 +105,7 @@ function Linked({
 
 /** One line of a list: when, what with the line under it, and where. */
 function Row({ entry, className }: { entry: Entry; className?: string }) {
-  const { when, what, note, noteLink, authors, where, href } = entry
+  const { when, what, note, noteLink, authors, where, href, photo } = entry
   return (
     <li className={cn("flex gap-x-5", className)}>
       <span className="w-28 shrink-0 text-caption leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
@@ -113,7 +113,14 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
         <span className="text-pretty">
-          {unbroken(what)}
+          {photo ? (
+            // Opens the photo in a window (zyx-tw/ui#87) once that ships.
+            <button type="button" className={LINK} data-photo={photo}>
+              {unbroken(what)}
+            </button>
+          ) : (
+            unbroken(what)
+          )}
           {note && (
             <span className="block text-muted-foreground">
               <Linked text={note} link={noteLink} />

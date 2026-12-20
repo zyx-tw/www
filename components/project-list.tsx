@@ -53,18 +53,45 @@ export function ProjectList({ className }: { className?: string }) {
     const scroller = scrollerRef.current
     if (!wide || !list || !scroller) return
     const rows = Array.from(list.children) as HTMLElement[]
-    // The root shrinks to the list's middle line, the stage's, and the rows
-    // have no gaps from lg, so exactly one row is on the line at a time.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting)
-            point(rows.indexOf(entry.target as HTMLElement))
+    // The row on stage is the one nearest the middle line, read from the
+    // scroll position on every frame that scrolls. (An observer on a
+    // zero-height middle line missed rows in Safari's momentum scrolling,
+    // and the mark stayed on a row that had moved away.)
+    const middleOf = () =>
+      scroller.getBoundingClientRect().top + scroller.clientHeight / 2
+    const nearest = () => {
+      const middle = middleOf()
+      let best = 0
+      let bestOff = Infinity
+      rows.forEach((row, index) => {
+        const box = row.getBoundingClientRect()
+        const off = Math.abs(box.top + box.height / 2 - middle)
+        if (off < bestOff) {
+          best = index
+          bestOff = off
         }
-      },
-      { root: scroller, rootMargin: "-50% 0px -50% 0px" }
-    )
-    rows.forEach((row) => observer.observe(row))
+      })
+      return { index: best, off: bestOff }
+    }
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => point(nearest().index))
+    }
+    // Where the scroll stops off a row (a fling that snapping missed), the
+    // nearest row comes to the middle.
+    let idle = 0
+    const onStop = () => {
+      window.clearTimeout(idle)
+      idle = window.setTimeout(() => {
+        const { index, off } = nearest()
+        if (off > 1)
+          rows[index]?.scrollIntoView({ block: "center", behavior: "smooth" })
+      }, 160)
+    }
+    scroller.addEventListener("scroll", onScroll, { passive: true })
+    scroller.addEventListener("scroll", onStop, { passive: true })
+    point(nearest().index)
 
     // The page does not scroll, so the wheel anywhere on it, and the keys
     // that would scroll a page, turn the list instead.
@@ -112,7 +139,10 @@ export function ProjectList({ className }: { className?: string }) {
     document.addEventListener("wheel", onWheel, { passive: true })
     document.addEventListener("keydown", onKey)
     return () => {
-      observer.disconnect()
+      cancelAnimationFrame(frame)
+      window.clearTimeout(idle)
+      scroller.removeEventListener("scroll", onScroll)
+      scroller.removeEventListener("scroll", onStop)
       document.removeEventListener("wheel", onWheel)
       document.removeEventListener("keydown", onKey)
       point(null)
