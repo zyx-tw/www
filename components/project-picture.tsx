@@ -60,6 +60,7 @@ export function ProjectPicture({
 
   return (
     <div
+      data-slot="project-picture"
       role={alt ? "img" : undefined}
       aria-label={alt}
       aria-hidden={alt ? undefined : true}

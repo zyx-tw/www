@@ -1,6 +1,37 @@
 @import "../styles/globals.css";
 
 /*
+ * www.zyx.tw is black, one theme only: #000 under off-white text (#ededed,
+ * softer than pure white for long reading), with the page 20px in from every
+ * edge on a phone and 32px from lg up. The `dark` class on <html> (layout.tsx)
+ * gives the home mark its bright colors and its glow.
+ */
+:root {
+  --background: #000;
+  --foreground: #ededed;
+  --primary: #ededed;
+  --primary-foreground: #000;
+  --muted: #141414;
+  --muted-foreground: #9b9b9b;
+  --border: rgb(237 237 237 / 14%);
+  --input: rgb(237 237 237 / 20%);
+  --ring: #ededed;
+  --gutter: 1.25rem;
+  color-scheme: dark;
+}
+@media (width >= 64rem) {
+  :root {
+    --gutter: 2rem;
+  }
+}
+
+/* A project's screenshot is often dark itself: a 1px line in the border
+   color keeps its edge on the black page. */
+[data-slot="project-picture"] {
+  outline: 1px solid var(--border);
+}
+
+/*
  * The home's shell (components/home-shell.tsx): in the bottom left, its last
  * line's baseline on the corners' inset, as the logo's top is at the top.
  * Half a rem is the part of a body line below its baseline.

@@ -63,9 +63,10 @@ export default async function RootLayout({
       lang="en"
       // A stable gutter keeps the centered column from moving when a page
       // gains or loses its scrollbar. One edge only, so the left corners stay
-      // 12 px from the window's edge on every page and every site.
+      // one gutter from the window's edge on every page. `dark`: the site is
+      // black (app/globals.css).
       className={cn(
-        "[scrollbar-gutter:stable] antialiased",
+        "dark [scrollbar-gutter:stable] antialiased",
         fontVariables,
         "font-sans"
       )}
