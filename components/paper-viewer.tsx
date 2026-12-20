@@ -36,7 +36,7 @@ export default function PaperViewer({
           ))}
         </p>
         <p className="text-muted-foreground">{venue}</p>
-        <p className="text-pretty">{abstract}</p>
+        <p className="max-w-prose text-pretty">{abstract}</p>
       </div>
     </article>
   )

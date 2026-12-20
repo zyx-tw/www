@@ -58,7 +58,7 @@ export default function ScreensViewer({
               aria-label={item.alt}
               aria-current={at === index ? "true" : undefined}
               onClick={() => setIndex(at)}
-              className="group grid size-6 place-items-center"
+              className="group grid size-6 place-items-center pointer-coarse:size-10"
             >
               <span className="size-2 rounded-full! bg-foreground/25 ring-1 ring-background/70 group-aria-current:bg-foreground/75" />
             </button>
