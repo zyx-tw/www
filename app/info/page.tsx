@@ -89,7 +89,7 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
   const { when, what, note, authors, where, href } = entry
   return (
     <li className={cn("flex gap-x-5", className)}>
-      <span className="w-28 shrink-0 text-caption whitespace-nowrap text-muted-foreground tabular-nums">
+      <span className="w-28 shrink-0 text-caption leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
         {/* What is still going on is marked, as a note marks its terms. */}
         {/now$/i.test(when) ? (
           <span className="bg-(--mark)/20 text-(--mark)">{when}</span>
@@ -145,7 +145,7 @@ export default async function InfoPage() {
       {/* Who he is, in two sentences, before the facts. */}
       <div
         className={cn(
-          "max-w-measure mb-20 flex flex-col gap-y-3 text-pretty",
+          "max-w-measure mb-(--block) flex flex-col gap-y-(--row) text-pretty",
           enterRow(2)
         )}
       >
@@ -155,7 +155,7 @@ export default async function InfoPage() {
       </div>
 
       {/* Facts: a muted label column, then the value. */}
-      <dl className="flex flex-col gap-y-3">
+      <dl className="flex flex-col gap-y-(--row)">
         {PAGE_FACTS.map(({ label, value, href }, index) => (
           <div
             key={label}
@@ -189,14 +189,14 @@ export default async function InfoPage() {
             key={id}
             id={id}
             aria-labelledby={`${id}-heading`}
-            className="mt-20 scroll-mt-30"
+            className="mt-(--block) scroll-mt-30"
           >
             <SectionTitle
               id={`${id}-heading`}
               title={title}
               className={enterRow(first - 1)}
             />
-            <ol className="mt-5 flex flex-col gap-y-3">
+            <ol className="mt-(--lead) flex flex-col gap-y-(--row)">
               {entries.map((entry, row) => (
                 <Row
                   key={`${entry.when} ${entry.what}`}
@@ -209,11 +209,13 @@ export default async function InfoPage() {
                 columns: the count stands where the entries' text starts,
                 and takes taps 40px tall. */}
             {more && (
-              <details className={cn("mt-3", enterRow(first + entries.length))}>
+              <details
+                className={cn("mt-(--row)", enterRow(first + entries.length))}
+              >
                 <summary className="relative ml-33 w-fit cursor-pointer list-none terminal-link text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-2 [&::-webkit-details-marker]:hidden">
                   {more.length} more
                 </summary>
-                <ol className="mt-3 flex flex-col gap-y-3">
+                <ol className="mt-(--row) flex flex-col gap-y-(--row)">
                   {more.map((entry) => (
                     <Row key={`${entry.when} ${entry.what}`} entry={entry} />
                   ))}

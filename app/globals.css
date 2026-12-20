@@ -17,11 +17,23 @@
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;
   --gutter: 1.25rem;
+  /* The text's rhythm, grown with the gutter: the space between rows of a
+     list, from a heading to what it heads, and between blocks, and the
+     line height of running text. A phone takes the first set, lg up the
+     second. Rows < heading < blocks. */
+  --row: 1rem;
+  --lead: 1.5rem;
+  --block: 6rem;
+  --text-leading: 1.75rem;
   color-scheme: dark;
 }
 @media (width >= 64rem) {
   :root {
     --gutter: 2rem;
+    --row: 1.25rem;
+    --lead: 2rem;
+    --block: 8rem;
+    --text-leading: 1.875rem;
   }
 }
 

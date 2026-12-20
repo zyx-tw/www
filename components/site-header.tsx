@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
 
 import {
   cornerLink,
@@ -39,11 +40,52 @@ function trailOf(pathname: string, names: Record<string, string>) {
 }
 
 /**
- * The home and the map's chart (/map, /map/<system>) fill the viewport and
- * do not scroll; every other page does.
+ * The home, Work and the map's chart (/map, /map/<system>) fill the viewport
+ * and do not scroll; every other page does.
  */
 export function fillsViewport(pathname: string) {
-  return pathname === "/" || /^\/map(\/[^/]+)?$/.test(pathname)
+  return (
+    pathname === "/" ||
+    pathname === "/project" ||
+    /^\/map(\/[^/]+)?$/.test(pathname)
+  )
+}
+
+/**
+ * Whether text can pass under the top corners: true while the page's column
+ * (its <main>, less its padding) reaches across a top corner's words. On a
+ * wide screen the column sits between the corners and the header needs no
+ * band; on a narrower one it runs under them. Measured, not a breakpoint,
+ * because the corners' width changes with the page's trail.
+ */
+function useColumnUnderCorners(active: boolean, pathname: string) {
+  const [under, setUnder] = useState(true)
+  useEffect(() => {
+    if (!active) return
+    const measure = () => {
+      const header = document.querySelector('header[data-slot="corner-band"]')
+      const main = document.querySelector("main")
+      if (!header || !main) return
+      const box = main.getBoundingClientRect()
+      const style = getComputedStyle(main)
+      const left = box.left + parseFloat(style.paddingLeft)
+      const right = box.right - parseFloat(style.paddingRight)
+      const range = document.createRange()
+      setUnder(
+        Array.from(header.children).some((corner) => {
+          range.selectNodeContents(corner)
+          const words = range.getBoundingClientRect()
+          return words.width > 0 && words.left < right && words.right > left
+        })
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.documentElement)
+    void document.fonts.ready.then(measure)
+    return () => observer.disconnect()
+  }, [active, pathname])
+  return under
 }
 
 export function SiteHeader({
@@ -54,24 +96,25 @@ export function SiteHeader({
 }) {
   const pathname = usePathname()
   const fills = fillsViewport(pathname)
+  const under = useColumnUnderCorners(!fills, pathname)
 
   return (
     <TopCorners
       home="/"
       label="zyx, home"
       trail={trailOf(pathname, projectNames)}
-      // Fixed everywhere. On a page that scrolls the corners sit on a solid
-      // band of the page color, so text passing under them never shows
-      // through.
+      // Fixed everywhere. Where the page's text can scroll under them, the
+      // corners sit on a solid band of the page color, so it never shows
+      // through; where the column clears them, the header is clear.
       className={enter}
-      scrolls={!fills}
+      scrolls={!fills && under}
       foldNav
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={
         <nav aria-label="Main">
           <ul className="flex gap-7">
-            {NAV.map(({ path, label, tip }) => {
+            {NAV.map(({ path, label, tip }, index) => {
               const current =
                 pathname === path || pathname.startsWith(`${path}/`)
               return (
@@ -85,6 +128,18 @@ export function SiteHeader({
                       <CornerLabel current={current}>{label}</CornerLabel>
                     </Link>
                   </CornerTip>
+                  {/* The last label's closing bracket hangs past its text:
+                      this keeps its room, so the bracket ends on the gutter
+                      line with the copyright below and no label moves when
+                      the page changes. The folded menu has no need of it. */}
+                  {index === NAV.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="invisible max-sm:hidden"
+                    >
+                      ]
+                    </span>
+                  )}
                 </li>
               )
             })}

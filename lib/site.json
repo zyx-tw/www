@@ -12,7 +12,7 @@
     {
       "path": "/project",
       "label": "Work",
-      "tip": "projects, newest first",
+      "tip": "projects",
       "markdown": "/project.md",
       "summary": "every project with its purpose and link",
       "nav": true,
@@ -40,7 +40,7 @@
     {
       "path": "/map",
       "label": "Writing",
-      "tip": "notes on Claude Code, in Chinese",
+      "tip": "notes on Claude Code",
       "markdown": "/map.md",
       "summary": "how Loki works with Claude Code: every note, with what to read first",
       "nav": true,
@@ -59,6 +59,7 @@
     },
     {
       "path": "/privacy",
+      "tip": "What the sites store and log",
       "label": "Privacy",
       "markdown": "/privacy.md",
       "summary": "what the zyx.tw sites store, log and send elsewhere",
@@ -67,6 +68,7 @@
     },
     {
       "path": "/terms",
+      "tip": "The rules for using the sites",
       "label": "Terms",
       "markdown": "/terms.md",
       "summary": "the rules for using the zyx.tw sites",

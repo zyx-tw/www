@@ -17,7 +17,7 @@ export function Rows({
   className?: string
 }) {
   return (
-    <dl className={cn("flex flex-col gap-y-3", className)}>
+    <dl className={cn("flex flex-col gap-y-(--row)", className)}>
       {rows.map(({ label, value, href }) => (
         <div key={label + value} className="flex gap-x-5 max-sm:flex-col">
           <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
