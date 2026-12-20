@@ -1,7 +1,6 @@
 "use client"
 
 import { CardViewer } from "@/components/card-viewer"
-import { WindowAction, WindowFooter } from "@/components/ui/window"
 
 /** A certificate in a window: the card at its own shape, or filling it. */
 export default function CardWindow(props: {
@@ -11,7 +10,7 @@ export default function CardWindow(props: {
 }) {
   return (
     <div
-      style={{ maxWidth: "calc((70dvh - 6rem) * 4 / 3)" }}
+      style={{ maxWidth: "calc((70dvh - 4rem) * 4 / 3)" }}
       className="mx-auto flex w-full flex-col in-data-maximized:h-full in-data-maximized:max-w-none!"
     >
       <CardViewer
@@ -20,13 +19,6 @@ export default function CardWindow(props: {
         front={props.front}
         back={props.back}
         title={props.label}
-        flip={(turn) => (
-          <WindowFooter>
-            <WindowAction className="ml-auto" onClick={turn}>
-              Flip
-            </WindowAction>
-          </WindowFooter>
-        )}
       />
     </div>
   )

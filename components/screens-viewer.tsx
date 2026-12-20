@@ -2,50 +2,69 @@
 
 import { useState } from "react"
 
-import { WindowAction, WindowFooter } from "@/components/ui/window"
+import { cn } from "@/lib/utils"
 
 /**
- * Screens of a project, one at a time, with a number for each to switch;
- * and the live site, in a new tab, when it has one.
+ * Screens of a project, one at a time. A click on the picture, or an arrow
+ * key, shows the next; the dots over its bottom edge show which one it is
+ * and jump to any.
  */
 export default function ScreensViewer({
   screens,
-  site,
 }: {
   screens: { src: string; alt: string }[]
-  site?: string
 }) {
   const [index, setIndex] = useState(0)
   const screen = screens[index]!
+  const many = screens.length > 1
+  const go = (step: number) =>
+    setIndex((at) => (at + step + screens.length) % screens.length)
   return (
     <div
-      style={{ maxWidth: "calc((70dvh - 6rem) * 8 / 5)" }}
-      className="mx-auto flex w-full flex-col in-data-maximized:h-full in-data-maximized:max-w-none!"
+      style={{ maxWidth: "calc((70dvh - 4rem) * 8 / 5)" }}
+      className="relative mx-auto w-full in-data-maximized:h-full in-data-maximized:max-w-none!"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={screen.src}
         alt={screen.alt}
-        className="aspect-8/5 w-full rounded-inner bg-muted object-cover object-top in-data-maximized:min-h-0 in-data-maximized:flex-1 in-data-maximized:object-contain"
-      />
-      <WindowFooter>
-        {screens.length > 1 &&
-          screens.map((item, at) => (
-            <WindowAction
-              key={item.src}
-              aria-current={at === index ? "page" : undefined}
-              aria-label={item.alt}
-              onClick={() => setIndex(at)}
-            >
-              {at + 1}
-            </WindowAction>
-          ))}
-        {site && (
-          <WindowAction href={site} className="ml-auto">
-            Visit
-          </WindowAction>
+        role={many ? "button" : undefined}
+        tabIndex={many ? 0 : undefined}
+        aria-roledescription={many ? "next screen" : undefined}
+        onClick={many ? () => go(1) : undefined}
+        onKeyDown={
+          many
+            ? (event) => {
+                const step = { ArrowRight: 1, ArrowLeft: -1, Enter: 1, " ": 1 }[
+                  event.key
+                ]
+                if (!step) return
+                event.preventDefault()
+                go(step)
+              }
+            : undefined
+        }
+        className={cn(
+          "block aspect-8/5 w-full bg-muted object-cover object-top outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset in-data-maximized:aspect-auto in-data-maximized:h-full in-data-maximized:object-contain",
+          many && "cursor-pointer"
         )}
-      </WindowFooter>
+      />
+      {many && (
+        <div className="absolute inset-x-0 bottom-2 flex justify-center">
+          {screens.map((item, at) => (
+            <button
+              key={item.src}
+              type="button"
+              aria-label={item.alt}
+              aria-current={at === index ? "true" : undefined}
+              onClick={() => setIndex(at)}
+              className="group grid size-6 place-items-center"
+            >
+              <span className="size-2 rounded-full! bg-foreground/25 ring-1 ring-background/70 group-aria-current:bg-foreground/75" />
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

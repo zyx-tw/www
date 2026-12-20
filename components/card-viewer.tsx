@@ -2,20 +2,16 @@
 
 import { useEffect, useRef } from "react"
 
-import { cn } from "@/lib/utils"
-import { cornerLink } from "@/components/corners"
-
 /**
  * A laminated certificate to turn in the hand (lib/card-scene.ts). three
- * loads when the viewer mounts, not with the page. The flip button turns it
- * over, for reduced motion and for the keyboard.
+ * loads when the viewer mounts, not with the page. A click or tap turns it
+ * over, and so do Enter and Space on the keyboard.
  */
 export function CardViewer({
   front,
   back,
   title,
   className,
-  flip,
   stage,
 }: {
   front: string
@@ -23,8 +19,6 @@ export function CardViewer({
   /** What the card is, for screen readers. */
   title: string
   className?: string
-  /** Draws the flip control elsewhere, such as in a window's footer. */
-  flip?: (turn: () => void) => React.ReactNode
   /** Puts the card on its own dark stage, for a light window body. */
   stage?: boolean
 }) {
@@ -52,34 +46,20 @@ export function CardViewer({
     }
   }, [front, back])
 
-  const turn = () => sceneRef.current?.flip()
-  const canvas = (
-    <canvas
-      ref={canvasRef}
-      role="img"
-      aria-label={title}
-      className="size-full cursor-grab active:cursor-grabbing"
-    />
-  )
-  if (flip)
-    return (
-      <>
-        <div data-slot={stage ? "card-stage" : undefined} className={className}>
-          {canvas}
-        </div>
-        {flip(turn)}
-      </>
-    )
   return (
-    <div className={cn("relative", className)}>
-      {canvas}
-      <button
-        type="button"
-        className={cn(cornerLink, "absolute right-0 bottom-0")}
-        onClick={turn}
-      >
-        FLIP
-      </button>
+    <div data-slot={stage ? "card-stage" : undefined} className={className}>
+      <canvas
+        ref={canvasRef}
+        role="button"
+        tabIndex={0}
+        aria-label={`${title}, turn it over`}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return
+          event.preventDefault()
+          sceneRef.current?.flip()
+        }}
+        className="size-full cursor-grab outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing"
+      />
     </div>
   )
 }

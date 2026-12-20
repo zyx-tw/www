@@ -9,10 +9,12 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  * plastic with a clear coat, so the room's light slides over it as it turns.
  *
  * A drag turns the card any way; let go and it eases back to whichever face
- * is nearer. With reduced motion it does not sway or ease: it shows a face
+ * is nearer. A click or tap that does not move turns it over. With reduced motion it does not sway or ease: it shows a face
  * and `flip()` turns it over at once. It renders only while something moves.
  */
 const PAPER = { w: 79.6, h: 51.4 }
+// Pointer travel in CSS pixels under which a press counts as a click.
+const TAP = 6
 const POUCH = { w: 85.6, h: 58.4, r: 3.2, depth: 0.5 }
 /**
  * At rest the card leans a little, so the room's light reflects past the
@@ -34,7 +36,12 @@ export class CardScene {
   /** The angle the card eases back to: a whole number of half turns. */
   private rest = 0
   private time = 0
-  private dragging: { x: number; y: number; id: number } | null = null
+  private dragging: {
+    x: number
+    y: number
+    id: number
+    moved: number
+  } | null = null
   private raf = 0
   private last = 0
   private disposed = false
@@ -296,7 +303,12 @@ export class CardScene {
 
   private onDown = (event: PointerEvent) => {
     this.canvas.setPointerCapture(event.pointerId)
-    this.dragging = { x: event.clientX, y: event.clientY, id: event.pointerId }
+    this.dragging = {
+      x: event.clientX,
+      y: event.clientY,
+      id: event.pointerId,
+      moved: 0,
+    }
     this.start()
   }
 
@@ -309,14 +321,23 @@ export class CardScene {
       -1.2,
       1.2
     )
+    dragging.moved +=
+      Math.abs(event.clientX - dragging.x) +
+      Math.abs(event.clientY - dragging.y)
     dragging.x = event.clientX
     dragging.y = event.clientY
     if (this.still) this.renderer.render(this.scene, this.camera)
   }
 
   private onUp = (event: PointerEvent) => {
-    if (this.dragging?.id !== event.pointerId) return
+    const dragging = this.dragging
+    if (dragging?.id !== event.pointerId) return
     this.dragging = null
+    // A press that barely moved is a click: turn the card over.
+    if (event.type === "pointerup" && dragging.moved < TAP) {
+      this.flip()
+      return
+    }
     // The nearer face wins.
     this.rest = Math.round(this.yaw / Math.PI) * Math.PI
     if (this.still) {
