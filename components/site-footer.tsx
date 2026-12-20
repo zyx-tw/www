@@ -3,8 +3,13 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { BottomCorners, cornerLink, CornerTip } from "@/components/corners"
-import { fillsViewport, useColumnUnderCorners } from "@/components/site-header"
+import {
+  BottomCorners,
+  cornerLink,
+  CornerTip,
+  useColumnUnderCorners,
+} from "@/components/corners"
+import { fillsViewport } from "@/components/site-header"
 import { enterFooter } from "@/lib/layout"
 import { PAGES } from "@/lib/site"
 

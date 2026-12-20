@@ -1,19 +1,28 @@
-import { type At, CornerMenu, CornerScope, CornerTip } from "./corner-tip"
+import {
+  type At,
+  CornerMenu,
+  CornerScope,
+  CornerTip,
+  useColumnUnderCorners,
+} from "./corner-tip"
 import { ZyxMark } from "./zyx-mark"
 
 import { cn } from "../lib/utils"
 
-export { CornerTip }
+export { CornerTip, useColumnUnderCorners }
 
 /*
  * The frame every zyx.tw site shares: the logo top left, the page nav top
  * right, secondary links bottom left and the copyright bottom right. Each
- * corner is fixed 12px (`--gutter`) in from the viewport's corner, or from the screen's
+ * corner is fixed one gutter (`--gutter`: 20px on a phone, 32px from lg up)
+ * in from the viewport's corner, or from the screen's
  * when the site wears the TV frame (`tv` on <html>). All corners use
  * text-body (16px on 24px lines). An item in a corner
  * can carry a tip (`CornerTip`), which opens toward the page.
  *
- * On a page that scrolls (`scrolls`), the top corners stay fixed, so the
+ * Where the page's column clears the corners (a wide screen), they are clear
+ * fixed overlays and the page scrolls under them. Where the column runs
+ * under them (`scrolls`, from useColumnUnderCorners), the top corners stay fixed, so the
  * mark and the nav are one tap away anywhere on the page, over a solid band
  * of the background that keeps them readable as text passes under them. The
  * bottom corners become the page's last line instead: Safari 26 on iPhone
@@ -189,14 +198,13 @@ export function TopCorners({
   return (
     /* The band is solid, never a fade: Safari tints its status bar from a
        fixed layer at the top edge, and a fade leaves a seam under it. It
-       is the gutter, a 24px line and the gutter again: www.zyx.tw's gutter
-       is 20px on a phone and 32px from lg up (app/globals.css), so 64px
-       and 88px. */
+       is the gutter, a 24px line and the gutter again (64px on a phone,
+       88px from lg up), past the TV bezel when there is one. */
     <header
       data-slot="corner-band"
       data-screensaver-hide
       className={cn(
-        scrolls && "fixed inset-x-0 top-0 z-50 h-16 bg-background lg:h-22"
+        scrolls && "fixed inset-x-0 top-0 z-50 h-corner-band bg-background"
       )}
     >
       {/* With a trail the corner ends 288px from the right edge, clear of a
