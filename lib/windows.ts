@@ -38,3 +38,25 @@ export function screensWindow(
     props: site ? { screens, site } : { screens },
   }
 }
+
+/** A PDF of this site: the document in a frame, and a link to open it whole. */
+export function pdfWindow(title: string, src: string): WindowDescriptor {
+  return { kind: "pdf", title, props: { src, label: title } }
+}
+
+/**
+ * A paper: its authors, where it appeared and its abstract, with a link to
+ * the publisher's page. Publishers do not allow their pages in a frame.
+ */
+export function paperWindow(paper: {
+  title: string
+  authors: string[]
+  /** Indexes in `authors` of his own name, set in bold. */
+  mine: number[]
+  venue: string
+  abstract: string
+  href: string
+}): WindowDescriptor {
+  const { title, ...props } = paper
+  return { kind: "paper", title, props }
+}
