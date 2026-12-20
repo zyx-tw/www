@@ -56,9 +56,9 @@ export const MAT = {
   blue: [70, 110, 176],
   teal: [60, 140, 140],
   brass: [190, 150, 80],
-  // The space-age set: enamel white, signal orange, mustard, turquoise, chrome and deck plating.
+  // The space-age set: enamel white, signal violet, mustard, turquoise, chrome and deck plating.
   white: [214, 208, 196],
-  orange: [226, 110, 52],
+  orange: [170, 90, 230],
   mustard: [214, 168, 60],
   aqua: [72, 176, 170],
   chrome: [150, 160, 180],
@@ -69,7 +69,7 @@ export const MAT = {
   skin: [224, 170, 130],
 }
 export const GLOW = {
-  amber: [255, 170, 64],
+  amber: [199, 125, 255],
   green: [96, 220, 130],
   red: [255, 84, 70],
   cyan: [110, 210, 235],
@@ -252,18 +252,19 @@ function hit(o, d, prims, shadow = false) {
 }
 
 /** `ground` is the radius the floor fades out at, in world units. */
-// One hue: an amber ramp from near-black to cream, warmer as it gets lighter, and three steps of one cool accent.
+// One hue: a violet ramp from near-black to lavender, lighter toward the site's
+// accent (#c77dff, --mark) and past it, and three steps of one cool accent.
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
 export const RAMP = [
-  "#0b0705",
-  "#1c0e07",
-  "#3a1a0a",
-  "#6b2e0e",
-  "#a04a12",
-  "#d6761f",
-  "#f7a148",
-  "#ffcf8a",
-  "#f6e3c0",
+  "#0a070c",
+  "#170b1e",
+  "#2b1240",
+  "#461b6b",
+  "#6a2a9e",
+  "#8f43cf",
+  "#b062f0",
+  "#cf95ff",
+  "#eedcff",
 ].map(hex)
 const COOLRAMP = ["#0d2226", "#1f4f58", "#3f8f9a", "#8fd0d4"].map(hex)
 // Everything that is not the point of the picture: black, greys and a warm white.
@@ -606,7 +607,7 @@ export function render(
       px.set([c[0], c[1], c[2], 255], i * 4)
     }
   // Sprites: a model drawn elsewhere with the same camera (sprite/index.html), set down at a point of the scene.
-  // `tint` redraws it in the amber ramp by its lightness; without it the model keeps its own colours, in steps.
+  // `tint` redraws it in the violet ramp by its lightness; without it the model keeps its own colours, in steps.
   for (const { w: sw, h: sh, data, at, tint } of sprites) {
     const src = Buffer.from(data, "base64")
     const cx = Math.round(OX + ((at[0] - at[1]) / R2) * scale),

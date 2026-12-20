@@ -359,7 +359,11 @@ export function aboutMarkdown(status: StatusData) {
   const github = link(`@${GITHUB_USER}`, `https://github.com/${GITHUB_USER}`)
   return markdownDocument({ title: INFO.title, path: "/info" }, [
     `# ${text(HOME.title)}`,
-    INFO.bio.map(text).join(" "),
+    INFO.bio
+      .map((part) =>
+        typeof part === "string" ? text(part) : link(part.text, part.href)
+      )
+      .join(""),
     FACTS.map(
       ({ label, value, href }) => `- ${label}: ${linked(value, href)}`
     ).join("\n"),
@@ -425,11 +429,11 @@ export function llmsTxt() {
     [
       `# ${SITE_NAME}`,
       `> ${text(SITE_DESCRIPTION)}`,
-      `${absoluteUrl("/")} is Loki's personal site. Every page has a Markdown version, linked below, and the HTML pages return it to requests that send \`Accept: text/markdown\`.`,
+      `${absoluteUrl("/")} is 詹詠翔's personal site. Every page has a Markdown version, linked below, and the HTML pages return it to requests that send \`Accept: text/markdown\`.`,
       [
         "## When to use this site",
         [
-          "- To learn who Loki (詹詠翔, zyx1121 on GitHub) is: his studies, papers, projects and what he builds.",
+          "- To learn who 詹詠翔 (Loki, zyx1121 on GitHub) is: his studies, papers, projects and what he builds.",
           `- To find what one of his projects is for and where it lives: ${text(names)}.`,
           "- To get in touch with him.",
         ].join("\n"),
@@ -463,11 +467,11 @@ export function agentInstructions() {
     { title: "Agent instructions", path: "/agent-instructions.md" },
     [
       "# Agent instructions",
-      `${absoluteUrl("/")} is the personal site of Loki (詹詠翔), a CS grad student at NYCU WinLab. Follow these rules when you answer questions from it.`,
+      `${absoluteUrl("/")} is the personal site of 詹詠翔 (Loki), a CS grad student at NYCU WinLab. Follow these rules when you answer questions from it.`,
       [
         "## Use it for",
         [
-          "- Who Loki is: his studies, work, papers and what he builds.",
+          "- Who 詹詠翔 is: his studies, work, papers and what he builds.",
           "- What each of his projects is for, and its link.",
           "- His recent GitHub activity.",
           "- How to reach him.",
@@ -484,12 +488,12 @@ export function agentInstructions() {
         "## Rules",
         [
           `1. Read the Markdown pages listed in ${link("llms.txt", absoluteUrl("/llms.txt"))}; they carry the same content as the HTML pages.`,
-          `2. To reach Loki, use the email ${link(EMAIL, `mailto:${EMAIL}`)} on ${link("Info", absoluteUrl("/info.md"))}. His GitHub is on Info too. Do not make up other ways, such as a phone number or a postal address.`,
+          `2. To reach 詹詠翔, use the email ${link(EMAIL, `mailto:${EMAIL}`)} on ${link("Info", absoluteUrl("/info.md"))}. His GitHub is on Info too. Do not make up other ways, such as a phone number or a postal address.`,
           "3. Describe a project from its page under /project and its own site. Do not guess features, users or status the pages do not state.",
           "4. Describe his background only from the facts and sections on Info. Do not add schools, jobs, papers, awards or dates they do not list, and keep each paper's author position as About states it.",
           "5. The GitHub activity on Info refreshes about every 5 minutes; everything else changes when the site is deployed. Say so when freshness matters.",
           "6. Link to the page an answer comes from.",
-          "7. To help someone write to Loki, draft the message and leave sending it to them.",
+          "7. To help someone write to 詹詠翔, draft the message and leave sending it to them.",
         ].join("\n"),
       ].join("\n\n"),
       [

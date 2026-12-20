@@ -1,6 +1,7 @@
 import { MAP } from "@/lib/copy"
 import { systems } from "@/lib/map"
 import { findNote } from "@/lib/notes"
+import { WRITING_ENABLED } from "@/lib/site"
 import { absoluteUrl, SITE_NAME } from "@/lib/site"
 
 // Built once with the site: the notes change only when it is deployed.
@@ -26,7 +27,7 @@ function day(date: string) {
  * follows it sees a new note, and a note whose advice changed.
  */
 export function GET() {
-  const entries = systems
+  const notes = systems
     .flatMap((system) =>
       system.bodies.flatMap((body) => {
         const note = findNote(body.slug)
@@ -38,6 +39,9 @@ export function GET() {
         b.note.updated.localeCompare(a.note.updated) ||
         b.note.log.localeCompare(a.note.log)
     )
+  // Writing off (lib/site.ts): the feed stays, with no notes in it. Atom
+  // still needs a date for it, the newest note's.
+  const entries = WRITING_ENABLED ? notes : []
 
   const feed = absoluteUrl("/feed.xml")
   const body = [
@@ -46,9 +50,9 @@ export function GET() {
     `  <title>${xml(`${SITE_NAME} ${MAP.title}`)}</title>`,
     `  <id>${xml(feed)}</id>`,
     `  <link rel="self" type="application/atom+xml" href="${xml(feed)}"/>`,
-    `  <link rel="alternate" type="text/html" href="${xml(absoluteUrl("/map"))}"/>`,
-    `  <updated>${day(entries[0]!.note.updated)}</updated>`,
-    "  <author><name>Loki</name></author>",
+    `  <link rel="alternate" type="text/html" href="${xml(absoluteUrl(WRITING_ENABLED ? "/map" : "/"))}"/>`,
+    `  <updated>${day(notes[0]!.note.updated)}</updated>`,
+    "  <author><name>詹詠翔</name></author>",
     ...entries.flatMap(({ system, body, note }) => {
       const url = absoluteUrl(body.href!)
       return [

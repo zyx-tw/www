@@ -31,8 +31,8 @@ export function SiteJsonLd() {
           {
             "@type": "Person",
             "@id": PERSON,
-            name: "Zhan Yong Xiang",
-            alternateName: ["Loki", "詹詠翔"],
+            name: "詹詠翔",
+            alternateName: ["Zhan Yong Xiang", "Loki"],
             url: SITE_URL,
             email: EMAIL,
             jobTitle: "MS student in Computer Science",

@@ -23,7 +23,7 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)"
 
 /**
  * The mark's color follows the day of the week, red to violet from Monday to
- * Sunday: full colors on the dark page, where the mark also glows, and deeper
+ * Sunday, skipping orange: full colors on the dark page, where the mark also glows, and deeper
  * ones on the light page. Content, not chrome (DESIGN.md, Color).
  */
 const WEEKDAY_INK = {
@@ -31,18 +31,18 @@ const WEEKDAY_INK = {
   dark: [
     "#c77dff",
     "#ff5a5a",
-    "#ff9a3c",
     "#ffe04a",
     "#4ade80",
+    "#2dd4bf",
     "#4aa8ff",
     "#7b7bff",
   ],
   light: [
     "#8b3fd1",
     "#d42a2a",
-    "#d96a00",
     "#a88a00",
     "#16a34a",
+    "#0f8f80",
     "#1d6fd6",
     "#4a45d6",
   ],

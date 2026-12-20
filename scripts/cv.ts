@@ -22,7 +22,14 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 
 import { HOME } from "../lib/copy"
-import { FACTS, ME, NAME, SECTIONS, type Entry } from "../lib/resume"
+import {
+  FACTS,
+  initials,
+  isMe,
+  NAME,
+  SECTIONS,
+  type Entry,
+} from "../lib/resume"
 import site from "../lib/site.json"
 
 const PUBLIC = new URL("../public/", import.meta.url).pathname
@@ -59,7 +66,7 @@ function period(when: string) {
 /** A, B, and C: authors as IEEE lists them, his own name in bold. */
 function authorList(authors: string[]) {
   const names = authors.map((name) =>
-    name === ME ? `\\textbf{${tex(name)}}` : tex(name)
+    isMe(name) ? `\\textbf{${tex(initials(name))}}` : tex(initials(name))
   )
   if (names.length < 3) return names.join(" and ")
   return `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`
@@ -76,11 +83,23 @@ function citation({ when, what, authors, proceedings, pages, href }: Entry) {
   ].join("\n")
 }
 
+/** `text` set for TeX, with the words of `link` in it as a link. */
+function linked(text: string, to?: { text: string; href: string }) {
+  const at = to ? text.indexOf(to.text) : -1
+  if (!to || at < 0) return tex(text)
+  return (
+    tex(text.slice(0, at)) +
+    link(to.href, tex(to.text)) +
+    tex(text.slice(at + to.text.length))
+  )
+}
+
 /** Where, what and when: a degree, a job or an award, then what he did. */
-function row({ when, what, note, where, href, points }: Entry) {
+function row({ when, what, note, noteLink, where, href, points }: Entry) {
   const place = href ? link(href, tex(where)) : tex(where)
+  const aside = note ? ` (${linked(note, noteLink)})` : ""
   return [
-    `\\row{${place}}{${tex(what)}${note ? ` (${tex(note)})` : ""}}{${period(when)}}`,
+    `\\row{${place}}{${tex(what)}${aside}}{${period(when)}}`,
     ...(points
       ? [
           "\\begin{itemize}[label={\\textbullet},leftmargin=12pt,itemsep=1pt]",
@@ -157,7 +176,7 @@ function document() {
 
 \\begin{document}
 
-{\\LARGE ${tex(NAME)}}\\quad{\\large (${tex(HOME.title.replace(/\.$/, ""))})}\\par\\vspace{3pt}
+{\\LARGE ${tex(NAME)}}\\quad{\\large (${tex(`Loki, ${HOME.name}`)})}\\par\\vspace{3pt}
 ${facts.join("\\quad\n")}
 
 ${SECTIONS.map(section).join("\n\n")}

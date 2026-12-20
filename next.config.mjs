@@ -15,6 +15,11 @@ const wantsMarkdown = {
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // `next dev` behind the preview host www-dev.zyx.tw loads its scripts and
+  // hot reload from there; production builds ignore this.
+  allowedDevOrigins: ["www-dev.zyx.tw"],
+  // The preview shows the page as it ships, without the dev badge.
+  devIndicators: false,
   // The container build (Dockerfile) asks for a standalone server, traced
   // from the monorepo root so the workspace packages come along.
   ...(process.env.NEXT_OUTPUT === "standalone"

@@ -3,10 +3,12 @@
  * lib/resume.ts or lib/projects.json, so every page and its Markdown twin read
  * one string.
  */
+import { ADVISOR, LAB } from "@/lib/resume"
+
 export const HOME = {
-  title: "Loki, 詹詠翔.",
+  title: "詹詠翔",
   /** His name for titles and share cards. */
-  name: "Loki, 詹詠翔",
+  name: "詹詠翔",
   /** Who he is in one line: the home's lead and the site's description. */
   lead: "I build infrastructure that people and AI agents both operate: lab clouds, portals and observability. CS master's student at NYCU WinLab.",
   /**
@@ -67,11 +69,8 @@ export const FIGURE = {
 
 export const INFO = {
   title: "About",
-  /** Who he is, before the facts. */
-  bio: [
-    "I'm a CS master's student at NYCU WinLab, advised by Chien-Chao Tseng.",
-    "I build the lab's infrastructure for people and their AI agents: Carrel for machines, and the Portal for everyday lab work.",
-  ],
+  /** Who he is, before the facts: text, and links where a name has a page. */
+  bio: ["I'm a CS master's student at ", LAB, ", advised by ", ADVISOR, "."],
 } as const
 
 export const NOT_FOUND = {

@@ -10,9 +10,10 @@ export const column =
 
 /**
  * A page's space for the fixed corners: the title starts 120px down, and the
- * last line ends 100px up, 60px clear of the bottom corners.
+ * last line ends 100px up, 60px clear of the bottom corners. Running text
+ * takes the site's line height (--text-leading, app/globals.css).
  */
-export const page = "pt-44 pb-36"
+export const page = "pt-44 pb-36 leading-(--text-leading)"
 
 /**
  * Enter fade (tw-animate-css): opacity 0 to 1 over 300ms ease-out, filled

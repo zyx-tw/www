@@ -161,7 +161,7 @@ export default async function NotePage({
               src={section.figure.src}
               ratio={section.figure.ratio}
               alt={section.figure.alt}
-              className="mt-20"
+              className="mt-(--block)"
             />
           )}
           {section.figure?.kind === "diagram" &&
@@ -258,7 +258,7 @@ export default async function NotePage({
 /** Notes as links, one to a row; a planned one is its name alone. */
 function NoteLinks({ items }: { items: Body[] }) {
   return (
-    <ul className="flex flex-col gap-y-3">
+    <ul className="flex flex-col gap-y-(--row)">
       {items.map((item) => (
         <li key={item.slug} className="text-pretty">
           {item.href ? (

@@ -17,7 +17,7 @@ export const PRIVACY: LegalDoc = {
       paragraphs: [
         [
           {
-            text: "This policy covers zyx.tw and every site under it, run by Loki (詹詠翔).",
+            text: "This policy covers zyx.tw and every site under it, run by 詹詠翔.",
             mark: "zyx.tw and every site under it",
           },
         ],
@@ -44,13 +44,13 @@ export const PRIVACY: LegalDoc = {
       paragraphs: [
         [
           {
-            text: "Each request is logged with your IP address, the page, your browser and the response. Logs stay on Loki's own servers and are deleted after 30 days.",
+            text: "Each request is logged with your IP address, the page, your browser and the response. Logs stay on 詹詠翔's own servers and are deleted after 30 days.",
             mark: "deleted after 30 days",
           },
         ],
         [
           {
-            text: "What a site keeps for you, such as short links and sign-in data, sits in a hosted database, and some files are served from a hosted storage service. Both act only on Loki's behalf.",
+            text: "What a site keeps for you, such as short links and sign-in data, sits in a hosted database, and some files are served from a hosted storage service. Both act only on 詹詠翔's behalf.",
           },
         ],
       ],

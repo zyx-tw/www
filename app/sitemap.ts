@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next"
 
 import { systemPath, systems } from "@/lib/map"
 import { projectPath, projects } from "@/lib/projects"
-import { absoluteUrl, PAGES } from "@/lib/site"
+import { absoluteUrl, PAGES, WRITING_ENABLED } from "@/lib/site"
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date()
@@ -19,7 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.6,
     })),
-    ...systems
+    ...(WRITING_ENABLED ? systems : [])
       .flatMap(({ bodies }) => bodies)
       .flatMap(({ href }) => (href ? [href] : []))
       .map((href) => ({
@@ -28,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         changeFrequency: "monthly" as const,
         priority: 0.7,
       })),
-    ...systems.map((system) => ({
+    ...(WRITING_ENABLED ? systems : []).map((system) => ({
       url: absoluteUrl(systemPath(system)),
       lastModified,
       changeFrequency: "weekly" as const,

@@ -62,6 +62,9 @@ export default async function Project({
     ...(project.code
       ? [{ label: "Code", value: bare(project.code), href: project.code }]
       : []),
+    ...(project.docs
+      ? [{ label: "Docs", value: bare(project.docs), href: project.docs }]
+      : []),
   ]
   const sections = project.sections ?? []
   // Rows below the first screen all enter together: the decoder caps the
@@ -89,7 +92,7 @@ export default async function Project({
 
       <ProjectObject slug={project.slug} className={enterRow(3)} />
 
-      <div className="mt-10 flex max-w-2xl flex-col gap-y-5">
+      <div className="mt-(--lead) flex max-w-2xl flex-col gap-y-(--row)">
         {project.intro.map((paragraph, index) => (
           <p key={index} className={cn("text-pretty", enterRow(4 + index))}>
             {paragraph}
@@ -101,10 +104,10 @@ export default async function Project({
         <section
           key={section.title}
           aria-labelledby={`section-${index}`}
-          className={cn("mt-20", below)}
+          className={cn("mt-(--block)", below)}
         >
           <SectionTitle id={`section-${index}`} title={section.title} />
-          <div className="mt-5 flex max-w-2xl flex-col gap-y-5">
+          <div className="mt-(--lead) flex max-w-2xl flex-col gap-y-(--row)">
             {section.body.map((paragraph, at) => (
               <p key={at} className="text-pretty">
                 {paragraph}
@@ -135,9 +138,12 @@ export default async function Project({
       ))}
 
       {facts.length > 0 && (
-        <section aria-labelledby="facts-heading" className={cn("mt-20", below)}>
+        <section
+          aria-labelledby="facts-heading"
+          className={cn("mt-(--block)", below)}
+        >
           <SectionTitle id="facts-heading" title="Details" />
-          <Rows className="mt-5" rows={facts} />
+          <Rows className="mt-(--lead)" rows={facts} />
         </section>
       )}
     </main>

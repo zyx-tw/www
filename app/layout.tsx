@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+import type { Metadata, Viewport } from "next"
 
 import { cn } from "@/lib/utils"
 import { attributeRootLayoutRequest } from "@/lib/otel/layout"
@@ -30,13 +30,23 @@ const PROJECT_NAMES = Object.fromEntries([
 
 import "./globals.css"
 
+/**
+ * Safari tints its tab bar and its bars on iPhone from theme-color, else
+ * from a fixed element at the top edge. Only the home has one that fills
+ * the top (the mark's canvas), so every page names the page's black here.
+ */
+export const viewport: Viewport = {
+  themeColor: "#000000",
+  colorScheme: "dark",
+}
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: "Loki", url: SITE_URL }],
-  creator: "Loki",
+  authors: [{ name: "詹詠翔", url: SITE_URL }],
+  creator: "詹詠翔",
   keywords: [
     "Loki",
     "Zhan Yong Xiang",
@@ -61,6 +71,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
+      // TvBoot's script sets `data-boot` on <html> before React hydrates
+      // (components/tv.tsx), so React would report that attribute.
+      suppressHydrationWarning
       // A stable gutter keeps the centered column from moving when a page
       // gains or loses its scrollbar. One edge only, so the left corners stay
       // one gutter from the window's edge on every page. `dark`: the site is

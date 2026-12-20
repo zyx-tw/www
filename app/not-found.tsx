@@ -7,7 +7,7 @@ import { Command, Cursor, RequestedPath } from "@/components/shell"
 import { SignalLost } from "@/components/signal-lost"
 import { MAP, NOT_FOUND } from "@/lib/copy"
 import { systemPath, systems } from "@/lib/map"
-import { PAGES } from "@/lib/site"
+import { PAGES, WRITING_ENABLED } from "@/lib/site"
 
 // Two columns, as `ls -l` lines up its names: the path, then what it is.
 const ROW = "relative flex gap-x-5"
@@ -44,21 +44,23 @@ export default function NotFound() {
           ))}
         </ul>
       </section>
-      <section aria-label={MAP.title} className={cn("mt-20", enterRow(3))}>
-        <Command>ls /map</Command>
-        <ul lang="zh-Hant" className="mt-5 flex flex-col gap-y-3">
-          {systems.map((system) => (
-            <li key={system.slug} className={ROW}>
-              <span className={NAME}>
-                <Link href={systemPath(system)} className={LINK}>
-                  {system.name}
-                </Link>
-              </span>
-              <span className="text-muted-foreground">{system.line}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {WRITING_ENABLED && (
+        <section aria-label={MAP.title} className={cn("mt-20", enterRow(3))}>
+          <Command>ls /map</Command>
+          <ul lang="zh-Hant" className="mt-5 flex flex-col gap-y-3">
+            {systems.map((system) => (
+              <li key={system.slug} className={ROW}>
+                <span className={NAME}>
+                  <Link href={systemPath(system)} className={LINK}>
+                    {system.name}
+                  </Link>
+                </span>
+                <span className="text-muted-foreground">{system.line}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section
         aria-labelledby="agents-heading"
         className={cn("mt-20", enterRow(4))}

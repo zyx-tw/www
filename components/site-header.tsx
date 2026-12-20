@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useEffect, useState } from "react"
 
 import {
   cornerLink,
@@ -10,7 +11,6 @@ import {
   TopCorners,
 } from "@/components/corners"
 import { enter } from "@/lib/layout"
-import { cn } from "@/lib/utils"
 
 import { PAGES } from "@/lib/site"
 
@@ -39,6 +39,55 @@ function trailOf(pathname: string, names: Record<string, string>) {
   )
 }
 
+/**
+ * The home, Work and the map's chart (/map, /map/<system>) fill the viewport
+ * and do not scroll; every other page does.
+ */
+export function fillsViewport(pathname: string) {
+  return (
+    pathname === "/" ||
+    pathname === "/project" ||
+    /^\/map(\/[^/]+)?$/.test(pathname)
+  )
+}
+
+/**
+ * Whether text can pass under the top corners: true while the page's column
+ * (its <main>, less its padding) reaches across a top corner's words. On a
+ * wide screen the column sits between the corners and the header needs no
+ * band; on a narrower one it runs under them. Measured, not a breakpoint,
+ * because the corners' width changes with the page's trail.
+ */
+export function useColumnUnderCorners(active: boolean, pathname: string) {
+  const [under, setUnder] = useState(true)
+  useEffect(() => {
+    if (!active) return
+    const measure = () => {
+      const header = document.querySelector('header[data-slot="corner-band"]')
+      const main = document.querySelector("main")
+      if (!header || !main) return
+      const box = main.getBoundingClientRect()
+      const style = getComputedStyle(main)
+      const left = box.left + parseFloat(style.paddingLeft)
+      const right = box.right - parseFloat(style.paddingRight)
+      const range = document.createRange()
+      setUnder(
+        Array.from(header.children).some((corner) => {
+          range.selectNodeContents(corner)
+          const words = range.getBoundingClientRect()
+          return words.width > 0 && words.left < right && words.right > left
+        })
+      )
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(document.documentElement)
+    void document.fonts.ready.then(measure)
+    return () => observer.disconnect()
+  }, [active, pathname])
+  return under
+}
+
 export function SiteHeader({
   projectNames,
 }: {
@@ -46,44 +95,56 @@ export function SiteHeader({
   projectNames: Record<string, string>
 }) {
   const pathname = usePathname()
-  const home = pathname === "/"
+  const fills = fillsViewport(pathname)
+  const under = useColumnUnderCorners(!fills, pathname)
 
   return (
     <TopCorners
       home="/"
       label="zyx, home"
       trail={trailOf(pathname, projectNames)}
-      // Fixed on the home, which does not scroll. Elsewhere the corners sit
-      // at the top of the page and scroll away with it: nothing fixed covers
-      // the content, so nothing shows through under the header or behind
-      // Safari's status bar.
-      className={cn(enter, !home && "absolute")}
+      // Fixed everywhere. Where the page's text can scroll under them, the
+      // corners sit on a solid band of the page color, so it never shows
+      // through; where the column clears them, the header is clear.
+      className={enter}
+      scrolls={!fills && under}
       foldNav
-      // The home's shell lists the pages, so the home shows no nav.
+      // Every page, the home too, shows the nav; on a phone it folds behind
+      // MENU.
       nav={
-        home ? undefined : (
-          <nav aria-label="Main">
-            <ul className="flex gap-7">
-              {NAV.map(({ path, label, tip }) => {
-                const current =
-                  pathname === path || pathname.startsWith(`${path}/`)
-                return (
-                  <li key={path} className="flex">
-                    <CornerTip tip={tip}>
-                      <Link
-                        href={path}
-                        aria-current={current ? "page" : undefined}
-                        className={cornerLink}
-                      >
-                        <CornerLabel current={current}>{label}</CornerLabel>
-                      </Link>
-                    </CornerTip>
-                  </li>
-                )
-              })}
-            </ul>
-          </nav>
-        )
+        <nav aria-label="Main">
+          <ul className="flex gap-7">
+            {NAV.map(({ path, label, tip }, index) => {
+              const current =
+                pathname === path || pathname.startsWith(`${path}/`)
+              return (
+                <li key={path} className="flex">
+                  <CornerTip tip={tip}>
+                    <Link
+                      href={path}
+                      aria-current={current ? "page" : undefined}
+                      className={cornerLink}
+                    >
+                      <CornerLabel current={current}>{label}</CornerLabel>
+                    </Link>
+                  </CornerTip>
+                  {/* The last label's closing bracket hangs past its text:
+                      this keeps its room, so the bracket ends on the gutter
+                      line with the copyright below and no label moves when
+                      the page changes. The folded menu has no need of it. */}
+                  {index === NAV.length - 1 && (
+                    <span
+                      aria-hidden="true"
+                      className="invisible max-sm:hidden"
+                    >
+                      ]
+                    </span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
       }
     />
   )

@@ -74,13 +74,13 @@ export const DEVICES: Device[] = [
 export type LinkKind = "ssh" | "backup" | "public" | "exit" | "gpu"
 type End = DeviceId | "internet" | "aintern"
 
-/** Colours from the blocks the links stand for: redstone, gold, a portal, water, fire. */
+/** Colours from the blocks the links stand for: redstone, gold, a portal, water, prismarine. */
 export const KINDS: Record<LinkKind, { label: string; color: string }> = {
   ssh: { label: "ssh", color: "#e0463a" },
   backup: { label: "備份", color: "#e2b13c" },
   public: { label: "對外入口", color: "#a26cf2" },
   exit: { label: "出口", color: "#4fc3d9" },
-  gpu: { label: "GPU 工作", color: "#ff8a2a" },
+  gpu: { label: "GPU 工作", color: "#5fd6a8" },
 }
 
 /** Each link runs from where the data starts to where it goes. */

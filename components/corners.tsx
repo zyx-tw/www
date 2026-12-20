@@ -12,6 +12,13 @@ export { CornerTip }
  * when the site wears the TV frame (`tv` on <html>). All corners use
  * text-body (16px on 24px lines). An item in a corner
  * can carry a tip (`CornerTip`), which opens toward the page.
+ *
+ * On a page that scrolls (`scrolls`), the top corners stay fixed, so the
+ * mark and the nav are one tap away anywhere on the page, over a solid band
+ * of the background that keeps them readable as text passes under them. The
+ * bottom corners become the page's last line instead: Safari 26 on iPhone
+ * draws the page on under its floating toolbar, so a fixed layer at the
+ * bottom of scrolling content shows a seam there.
  */
 
 const AT: Record<At, string> = {
@@ -99,24 +106,6 @@ export function Corner({
   )
 }
 
-/**
- * A transparent 12px backdrop blur fading out over 64px at the viewport edge,
- * under the corners so scrolling content stays behind the shared chrome. Pages that do not scroll leave it off.
- */
-function EdgeFade({ edge }: { edge: "top" | "bottom" }) {
-  return (
-    <div
-      aria-hidden
-      data-slot="corner-edge"
-      data-edge={edge}
-      className={cn(
-        "pointer-events-none fixed inset-x-0 z-40 h-16",
-        edge === "top" ? "top-0" : "bottom-0"
-      )}
-    />
-  )
-}
-
 /*
  * `className` goes on each corner rather than on the <header> or
  * <footer> around them: an entrance animation there would leave a transform
@@ -180,7 +169,7 @@ export function TopCorners({
   trail,
   nav,
   foldNav = false,
-  fade = false,
+  scrolls = false,
   className,
 }: {
   home?: string
@@ -192,13 +181,23 @@ export function TopCorners({
   nav?: React.ReactNode
   /** On a phone, fold the nav behind a MENU link so the trail has room. */
   foldNav?: boolean
-  fade?: boolean
+  /** The page scrolls: a solid band behind the corners keeps them readable. */
+  scrolls?: boolean
   /** On each corner, e.g. an entrance animation or a theme scope. */
   className?: string
 }) {
   return (
-    <header>
-      {fade && <EdgeFade edge="top" />}
+    /* The band is solid, never a fade: Safari tints its status bar from a
+       fixed layer at the top edge, and a fade leaves a seam under it. It
+       is the gutter, a 24px line and the gutter again: www.zyx.tw's gutter
+       is 20px on a phone and 32px from lg up (app/globals.css), so 64px
+       and 88px. */
+    <header
+      data-slot="corner-band"
+      className={cn(
+        scrolls && "fixed inset-x-0 top-0 z-50 h-16 bg-background lg:h-22"
+      )}
+    >
       {/* With a trail the corner ends 288px from the right edge, clear of a
           four-item nav, so a long name truncates instead of running into it.
           A phone has no room for both: there the nav marks the page, or,
@@ -246,25 +245,64 @@ export function TopCorners({
 /**
  * The bottom corners: secondary links (privacy, source, Markdown) and the
  * copyright, whose tip names its holder. On a narrow screen the links wrap
- * upward instead of running into the copyright.
+ * upward instead of running into the copyright. With `scrolls` they are the
+ * page's last line instead: in the flow, 12px from the bottom, pushed down
+ * by `mt-auto` when the page sits in a `flex min-h-dvh flex-col` box.
  */
 export function BottomCorners({
   links,
   copyrightTip = "zyx",
-  fade = false,
+  scrolls = false,
   className,
 }: {
   links?: React.ReactNode
   copyrightTip?: React.ReactNode
-  fade?: boolean
+  /** The page scrolls: the corners are its last line, not fixed over it. */
+  scrolls?: boolean
   /** On each corner, e.g. an entrance animation or a theme scope. */
   className?: string
 }) {
   const year = new Date().getFullYear()
+  /* A prerendered page keeps the year it was built in; a client render in a
+     later year leaves that text rather than tearing the tree down over one
+     number. */
+  const copyright = (
+    <CornerTip tip={copyrightTip}>
+      <p
+        className="text-muted-foreground tabular-nums"
+        suppressHydrationWarning
+      >
+        © {year}
+      </p>
+    </CornerTip>
+  )
+
+  if (scrolls) {
+    return (
+      <footer className="mt-auto flex items-end gap-5 px-(--gutter) pb-(--gutter) text-body text-foreground">
+        {links && (
+          <CornerScope at="bottom-left">
+            <div
+              className={cn(
+                "flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1",
+                className
+              )}
+            >
+              {links}
+            </div>
+          </CornerScope>
+        )}
+        <CornerScope at="bottom-right">
+          <div className={cn("ml-auto flex items-center", className)}>
+            {copyright}
+          </div>
+        </CornerScope>
+      </footer>
+    )
+  }
 
   return (
     <footer>
-      {fade && <EdgeFade edge="bottom" />}
       {links && (
         // Ends 124px from the right edge: the copyright, its inset and a
         // 20px gap.
@@ -276,17 +314,7 @@ export function BottomCorners({
         </Corner>
       )}
       <Corner at="bottom-right" className={className}>
-        {/* A prerendered page keeps the year it was built in; a client
-            render in a later year leaves that text rather than tearing the
-            tree down over one number. */}
-        <CornerTip tip={copyrightTip}>
-          <p
-            className="text-muted-foreground tabular-nums"
-            suppressHydrationWarning
-          >
-            © {year}
-          </p>
-        </CornerTip>
+        {copyright}
       </Corner>
     </footer>
   )

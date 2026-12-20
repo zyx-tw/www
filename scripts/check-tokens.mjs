@@ -36,7 +36,9 @@ const exempt = {
   "components/status.tsx": ["inline style", "arbitrary value", "raw font size"],
   // The 3D stage's background comes from the exported scene, at runtime.
   "app/page.tsx": ["inline style"],
-  "app/layout.tsx": ["inline style"],
+  // theme-color is a meta tag: a color string, not a class (the page's
+  // black, --background in app/globals.css).
+  "app/layout.tsx": ["inline style", "color literal"],
   // The works window draws each screenshot as characters in the
   // screenshot's own colors.
   "lib/ascii-preview.ts": ["color literal"],

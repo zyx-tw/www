@@ -15,6 +15,9 @@ export type At = "top-left" | "top-right" | "bottom-left" | "bottom-right"
 
 const CornerContext = React.createContext<At>("top-left")
 
+/** True inside a folded menu (CornerMenu), whose items show no tips. */
+const FoldedContext = React.createContext(false)
+
 /**
  * Tells the tips in a corner which corner they sit in, and opens them at
  * once: an app without a TooltipProvider of its own would otherwise wait
@@ -51,9 +54,10 @@ export function CornerTip({
   children: React.ReactElement
 }) {
   const at = React.useContext(CornerContext)
+  const folded = React.useContext(FoldedContext)
   const [dark, setDark] = React.useState(false)
 
-  if (tip == null || tip === "") return children
+  if (folded || tip == null || tip === "") return children
 
   return (
     <Tooltip
@@ -83,6 +87,7 @@ export function CornerTip({
  * The page nav folded behind a MENU link, for a phone without room for it
  * beside the breadcrumb. It opens a panel under the top right corner with the
  * nav's links in a column, and closes on a pick, a tap outside or Escape.
+ * The links show no tips there: the open panel already says where each goes.
  */
 export function CornerMenu({
   label = "Menu",
@@ -137,7 +142,7 @@ export function CornerMenu({
         }}
         className="absolute top-full right-0 mt-3 min-w-40 rounded-control border border-border bg-background/95 px-5 py-3 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
       >
-        {children}
+        <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
       </div>
     </div>
   )

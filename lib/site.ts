@@ -20,7 +20,7 @@ export { EMAIL }
 export const SITE_NAME = "zyx.tw"
 export const SITE_URL = site.url
 export const SITE_DESCRIPTION =
-  "Loki (詹詠翔) builds infrastructure that people and AI agents both operate: lab clouds, portals and observability. CS master's student at NYCU WinLab."
+  "詹詠翔 builds infrastructure that people and AI agents both operate: lab clouds, portals and observability. CS master's student at NYCU WinLab."
 
 export const SOCIAL = [
   { label: "GitHub", handle: "@zyx1121", href: "https://github.com/zyx1121" },
@@ -46,7 +46,21 @@ export type Page = {
  * nav, the sitemap, the per-page metadata, the Markdown negotiation and
  * llms.txt all come from this list.
  */
-export const PAGES = site.pages as Page[]
+/**
+ * Writing (/map and its notes) is off for now: its pages answer 404, and
+ * the nav, the sitemap, the feed and the page lists leave it out. The notes
+ * and their code stay; set this to true to bring it back.
+ */
+export const WRITING_ENABLED = false
+
+/** Whether `path` is under Writing: the map, a system or a note. */
+export function isWriting(path: string) {
+  return path === "/map" || path.startsWith("/map/") || path === "/map.md"
+}
+
+export const PAGES = (site.pages as Page[]).filter(
+  ({ path }) => WRITING_ENABLED || !isWriting(path)
+)
 
 /** The Markdown twin of the page at `path`, if it has one. */
 export function markdownFor(path: string) {

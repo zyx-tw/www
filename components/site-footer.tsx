@@ -1,44 +1,46 @@
 "use client"
 
+import Link from "next/link"
 import { usePathname } from "next/navigation"
 
-import { enter } from "@/lib/layout"
-import { cn } from "@/lib/utils"
+import { BottomCorners, cornerLink, CornerTip } from "@/components/corners"
+import { fillsViewport, useColumnUnderCorners } from "@/components/site-header"
+import { enterFooter } from "@/lib/layout"
+import { PAGES } from "@/lib/site"
 
-const LINK =
-  "terminal-link underline decoration-muted-foreground/40 underline-offset-4"
+const LEGAL = PAGES.filter(
+  ({ path }) => path === "/privacy" || path === "/terms"
+)
 
 /**
- * The end of every page but the home: Privacy and Terms on the left, the
- * copyright on the right, one line of small text 12px above the bottom. It
- * sits in the page and scrolls with it: nothing is fixed over the content,
- * so nothing shows through behind Safari's toolbar. The home has none: its
- * shell sits on the bottom line.
+ * The bottom corners on every page: Privacy and Terms at the bottom left,
+ * the copyright at the bottom right, in the header's link style, each with
+ * a tip like the nav's. They follow the header: where the column clears
+ * the corners (wide screens) or the page fills the viewport, they stay
+ * fixed and clear in the corners, and the page's bottom padding keeps its
+ * last line above them; where the column runs under the corners (phones),
+ * they are the page's last line, so nothing fixed sits over the content
+ * behind Safari's toolbar.
  */
 export function SiteFooter() {
-  const home = usePathname() === "/"
-  if (home) return null
-
-  // A prerendered page keeps the year it was built in.
-  const year = new Date().getFullYear()
+  const pathname = usePathname()
+  const fills = fillsViewport(pathname)
+  const under = useColumnUnderCorners(!fills, pathname)
   return (
-    <footer
-      className={cn(
-        "relative mt-auto flex justify-between gap-x-5 px-(--gutter) pb-(--gutter) text-caption text-muted-foreground",
-        enter
-      )}
-    >
-      <p className="flex gap-x-5">
-        <a href="/privacy" className={LINK}>
-          Privacy
-        </a>
-        <a href="/terms" className={LINK}>
-          Terms
-        </a>
-      </p>
-      <p className="tabular-nums" suppressHydrationWarning>
-        © {year}
-      </p>
-    </footer>
+    <BottomCorners
+      scrolls={!fills && under}
+      className={enterFooter}
+      links={
+        <>
+          {LEGAL.map(({ path, label, tip }) => (
+            <CornerTip key={path} tip={tip}>
+              <Link href={path} className={cornerLink}>
+                {label}
+              </Link>
+            </CornerTip>
+          ))}
+        </>
+      }
+    />
   )
 }
