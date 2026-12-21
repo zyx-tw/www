@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils"
 import { column, enterRow, page } from "@/lib/layout"
 
-import { Hero, HeroTitle } from "@/components/hero"
 import { ProjectsJsonLd } from "@/components/json-ld"
+import { SectionTitle } from "@/components/section-title"
 import { OpenWindow } from "@/components/site-windows"
 import { PROJECT } from "@/lib/copy"
 import { projectGroups, projects } from "@/lib/projects"
@@ -14,28 +14,28 @@ export const metadata = pageMetadata({ title: PROJECT.title, path: "/work" })
 export const dynamic = "force-static"
 
 /**
- * Work: every project as a name, in its group. A group is a muted one-word
- * label over its names, 2 to a row on a phone and 3 from lg. A name opens
+ * Work: every project as a name, in its group, in Info's rhythm: a section
+ * title per group, the names under it, 2 to a row on a phone and 3 from lg.
+ * The breadcrumb names the page, so its title is for screen readers only. A name opens
  * the project in a window over the index; the window links to the
  * project's page. The page scrolls like the others, between the same
  * corners.
  */
 export default function WorkPage() {
-  let row = 2
+  let row = 0
   return (
     <main className={cn(column, page)}>
       <ProjectsJsonLd projects={projects} />
-      <Hero title={<HeroTitle text={PROJECT.title} />} />
-      <div className="mt-10 flex flex-col gap-y-(--lead)">
+      <h1 className="sr-only">{PROJECT.title}</h1>
+      <div className="flex flex-col gap-y-(--block)">
         {projectGroups().map((group) => (
           <section key={group.id} aria-labelledby={`group-${group.id}`}>
-            <h2
+            <SectionTitle
               id={`group-${group.id}`}
-              className={cn("text-muted-foreground", enterRow(++row))}
-            >
-              {group.label}
-            </h2>
-            <ul className="mt-(--row) grid grid-cols-2 gap-x-5 gap-y-(--row) lg:grid-cols-3">
+              title={group.label}
+              className={enterRow(++row)}
+            />
+            <ul className="mt-(--lead) grid grid-cols-2 gap-x-5 gap-y-(--row) lg:grid-cols-3">
               {group.projects.map((project) => (
                 <li
                   key={project.slug}
