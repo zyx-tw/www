@@ -11,6 +11,7 @@ import {
   useColumnUnderCorners,
 } from "@/components/corners"
 import { useWindowDock } from "@/components/ui/window"
+import { EdgeDock, GlyphDock, takeOf } from "@/components/dev-dock"
 import { enter } from "@/lib/layout"
 
 import { ALL_PAGES, PAGES, WORK_ENABLED } from "@/lib/site"
@@ -67,58 +68,64 @@ export function SiteHeader({
   const fills = fillsViewport(pathname)
   const under = useColumnUnderCorners(!fills, pathname)
   const dock = useWindowDock()
+  // www-dev only: /dev/dock-b and -c try other docks (dev-dock.tsx).
+  const take = takeOf(pathname)
 
   return (
-    <TopCorners
-      home="/"
-      label="zyx, home"
-      trail={trailOf(pathname, projectNames)}
-      // Fixed everywhere. Where the page's text can scroll under them, the
-      // corners sit on a solid band of the page color, so it never shows
-      // through; where the column clears them, the header is clear.
-      className={enter}
-      scrolls={!fills && under}
-      // One label needs no MENU to fold behind.
-      foldNav={NAV.length > 1}
-      // On a phone a minimized window waits in MENU.
-      dock={dock}
-      // Every page, the home too, shows the nav; on a phone it folds behind
-      // MENU.
-      nav={
-        <nav aria-label="Main">
-          <ul className="flex gap-7">
-            {NAV.map(({ path, label, tip }, index) => {
-              const current =
-                pathname === path || pathname.startsWith(`${path}/`)
-              return (
-                <li key={path} className="flex">
-                  <CornerTip tip={tip}>
-                    <Link
-                      href={path}
-                      aria-current={current ? "page" : undefined}
-                      className={cornerLink}
-                    >
-                      <CornerLabel current={current}>{label}</CornerLabel>
-                    </Link>
-                  </CornerTip>
-                  {/* The last label's closing bracket hangs past its text:
+    <>
+      {take === "b" && <GlyphDock />}
+      {take === "c" && <EdgeDock />}
+      <TopCorners
+        home="/"
+        label="zyx, home"
+        trail={trailOf(pathname, projectNames)}
+        // Fixed everywhere. Where the page's text can scroll under them, the
+        // corners sit on a solid band of the page color, so it never shows
+        // through; where the column clears them, the header is clear.
+        className={enter}
+        scrolls={!fills && under}
+        // One label needs no MENU to fold behind.
+        foldNav={NAV.length > 1}
+        // On a phone a minimized window waits in MENU.
+        dock={take === "b" || take === "c" ? null : dock}
+        // Every page, the home too, shows the nav; on a phone it folds behind
+        // MENU.
+        nav={
+          <nav aria-label="Main">
+            <ul className="flex gap-7">
+              {NAV.map(({ path, label, tip }, index) => {
+                const current =
+                  pathname === path || pathname.startsWith(`${path}/`)
+                return (
+                  <li key={path} className="flex">
+                    <CornerTip tip={tip}>
+                      <Link
+                        href={path}
+                        aria-current={current ? "page" : undefined}
+                        className={cornerLink}
+                      >
+                        <CornerLabel current={current}>{label}</CornerLabel>
+                      </Link>
+                    </CornerTip>
+                    {/* The last label's closing bracket hangs past its text:
                       this keeps its room, so the bracket ends on the gutter
                       line with the copyright below and no label moves when
                       the page changes. The folded menu has no need of it. */}
-                  {index === NAV.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="invisible max-sm:hidden"
-                    >
-                      ]
-                    </span>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </nav>
-      }
-    />
+                    {index === NAV.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="invisible max-sm:hidden"
+                      >
+                        ]
+                      </span>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
+        }
+      />
+    </>
   )
 }

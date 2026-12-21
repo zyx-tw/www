@@ -202,11 +202,21 @@ function reach(element: HTMLElement, offset: { x: number; y: number }) {
 
 // The MENU that docks minimized windows, when it is on screen and wired to
 // the WindowProvider (TopCorners with `dock`).
-function dockTarget() {
-  const menu = document.querySelector<HTMLElement>(
-    '[data-slot="corner-menu"][data-dock]'
-  )
-  return menu && menu.getClientRects().length > 0 ? menu : null
+function dockTarget(id?: string) {
+  // A dock can mark where each window parks (data-dock-target="<id>") and
+  // where the next one goes (data-dock-target="").
+  const candidates = [
+    ...(id
+      ? [`[data-dock-target="${CSS.escape(id)}"]`]
+      : []),
+    '[data-dock-target=""]',
+    '[data-slot="corner-menu"][data-dock]',
+  ]
+  for (const selector of candidates) {
+    for (const element of document.querySelectorAll<HTMLElement>(selector))
+      if (element.getClientRects().length > 0) return element
+  }
+  return null
 }
 
 // The window flies into MENU, shrinking toward it as it fades, or back out
@@ -411,6 +421,8 @@ type WindowContentProps = Omit<WindowPrimitive.Popup.Props, "title" | "ref"> & {
   onDock?: () => void
   /** Parked in the dock: hidden and inert, its place and size kept. */
   docked?: boolean
+  /** The window's id in the dock, so it flies to its own place there. */
+  dockId?: string
 }
 
 // The portal renders its children only while the window is open, so the
@@ -435,6 +447,7 @@ function WindowPopup({
   trail = false,
   onDock,
   docked = false,
+  dockId,
   ...props
 }: WindowContentProps) {
   const providerSkin = React.useContext(SkinContext)
@@ -528,7 +541,9 @@ function WindowPopup({
 
   // Parked in the dock it leaves the stack, so Esc never closes it unseen;
   // back out, it comes to the front from MENU and takes focus.
-  const wasDocked = React.useRef(docked)
+  // False at first, so a window opened straight into the dock leaves the
+  // stack the moment it mounts.
+  const wasDocked = React.useRef(false)
   React.useLayoutEffect(() => {
     const element = ref.current
     if (!element || wasDocked.current === docked) return
@@ -540,19 +555,19 @@ function WindowPopup({
     element.getAnimations().forEach((animation) => animation.cancel())
     raise(element)
     element.focus()
-    const target = dockTarget()
+    const target = dockTarget(dockId)
     if (!target) return
     const back = fly(element, target, false)
     back.finished.then(
       () => back.cancel(),
       () => {}
     )
-  }, [docked, ref])
+  }, [docked, dockId, ref])
 
   const minimize = () => {
     const element = ref.current
     const target = dockTarget()
-    if (!element || !onDock || isWide() || !target) {
+    if (!element || !onDock || !target) {
       setShaded((value) => !value)
       return
     }
@@ -931,6 +946,8 @@ interface WindowsValue {
    */
   open: (descriptor: WindowDescriptor, opener?: HTMLElement | null) => void
   close: (descriptor: WindowDescriptor) => void
+  /** Opens a window straight into the dock. */
+  park: (descriptor: WindowDescriptor) => void
 }
 
 // The same descriptor is the same window: its id is its data with the keys
@@ -951,6 +968,7 @@ const WindowsContext = React.createContext<WindowsValue | null>(null)
 interface DockedWindow {
   id: string
   title: string
+  kind: string
 }
 
 /** The windows docked in MENU, and what MENU does with them. */
@@ -998,6 +1016,19 @@ function WindowProvider({
             : [...list, { id, descriptor, open: true, opener: from }]
         )
       },
+      park: (descriptor) => {
+        const id = windowId(descriptor)
+        setWindows((list) =>
+          list.some((item) => item.id === id)
+            ? list.map((item) =>
+                item.id === id ? { ...item, open: true, docked: true } : item
+              )
+            : [
+                ...list,
+                { id, descriptor, open: true, opener: null, docked: true },
+              ]
+        )
+      },
       close: (descriptor) => {
         const id = windowId(descriptor)
         setWindows((list) =>
@@ -1034,7 +1065,11 @@ function WindowProvider({
     () => ({
       items: windows
         .filter((item) => item.open && item.docked)
-        .map((item) => ({ id: item.id, title: item.descriptor.title })),
+        .map((item) => ({
+          id: item.id,
+          title: item.descriptor.title,
+          kind: item.descriptor.kind,
+        })),
       restore: (id) => setDocked(id, false),
       close: (id) =>
         setWindows((list) =>
@@ -1079,6 +1114,7 @@ function WindowProvider({
               }}
               opener={item.opener}
               docked={item.docked}
+              dockId={item.id}
               onDock={() => setDocked(item.id, true)}
               finalFocus={() =>
                 item.opener?.isConnected ? item.opener : false
