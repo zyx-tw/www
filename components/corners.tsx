@@ -63,11 +63,19 @@ export function CornerLabel({
   const bracket = current ? undefined : "invisible"
   return (
     <span className="relative">
-      <span aria-hidden="true" className={cn("absolute right-full", bracket)}>
+      <span
+        aria-hidden="true"
+        data-slot="corner-bracket"
+        className={cn("absolute right-full", bracket)}
+      >
         [
       </span>
       {children}
-      <span aria-hidden="true" className={cn("absolute left-full", bracket)}>
+      <span
+        aria-hidden="true"
+        data-slot="corner-bracket"
+        className={cn("absolute left-full", bracket)}
+      >
         ]
       </span>
     </span>

@@ -169,7 +169,7 @@ export function CornerMenu({
         // to the frame on all four sides, about 21px: 20px across, and down
         // each row's 8px, the line's half leading and the face's room above
         // and below its capitals, less the little padding left here.
-        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 px-5 pt-1.5 pb-1 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
+        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 pt-1.5 pr-5 pb-1.25 pl-4.5 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0 [&_[data-slot=corner-bracket]]:static [&_[data-slot=corner-bracket].invisible]:hidden [&_li:first-child:has([data-slot=corner-bracket]:not(.invisible))]:pt-2.75 [&:not(:has([aria-label=Minimized]))_li:last-child:has([data-slot=corner-bracket]:not(.invisible))]:pb-2.5"
       >
         <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
         {docked.length > 0 && (
@@ -187,7 +187,7 @@ export function CornerMenu({
                     setOpen(false)
                     dock?.close(item.id)
                   }}
-                  className={cn(linkClassName, "shrink-0")}
+                  className={cn(linkClassName, "ml-0.5 shrink-0")}
                 >
                   <span aria-hidden="true">×</span>
                   <span className="sr-only">Close {item.title}</span>
