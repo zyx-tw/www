@@ -45,15 +45,11 @@ function trailOf(pathname: string, names: Record<string, string>) {
 }
 
 /**
- * The home, Work and the map's chart (/map, /map/<system>) fill the viewport
+ * The home and the map's chart (/map, /map/<system>) fill the viewport
  * and do not scroll; every other page does.
  */
 export function fillsViewport(pathname: string) {
-  return (
-    pathname === "/" ||
-    pathname === "/project" ||
-    /^\/map(\/[^/]+)?$/.test(pathname)
-  )
+  return pathname === "/" || /^\/map(\/[^/]+)?$/.test(pathname)
 }
 
 export function SiteHeader({
