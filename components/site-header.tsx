@@ -36,7 +36,7 @@ function trailOf(pathname: string, names: Record<string, string>) {
     return label ? [{ label, href: `${page.path}/${under}` }] : []
   })
   const first =
-    WORK_ENABLED || page.path !== "/project"
+    WORK_ENABLED || page.path !== "/work"
       ? [{ label: page.label, href: page.path }]
       : []
   return [...first, ...steps].map((step, index, all) =>
@@ -45,15 +45,11 @@ function trailOf(pathname: string, names: Record<string, string>) {
 }
 
 /**
- * The home, Work and the map's chart (/map, /map/<system>) fill the viewport
+ * The home and the map's chart (/map, /map/<system>) fill the viewport
  * and do not scroll; every other page does.
  */
 export function fillsViewport(pathname: string) {
-  return (
-    pathname === "/" ||
-    pathname === "/project" ||
-    /^\/map(\/[^/]+)?$/.test(pathname)
-  )
+  return pathname === "/" || /^\/map(\/[^/]+)?$/.test(pathname)
 }
 
 export function SiteHeader({

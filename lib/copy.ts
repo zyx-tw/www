@@ -22,7 +22,7 @@ export const HOME = {
       href: "https://doi.org/10.1109/APWCS71511.2026.11742901",
     },
     { text: "Taught Claude Code to 80 at MediaTek", href: "/info#experience" },
-    { text: "Carrel runs 70 lab machines", href: "/project/carrel" },
+    { text: "Carrel runs 70 lab machines", href: "/work/carrel" },
   ],
 } as const
 
