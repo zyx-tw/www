@@ -355,7 +355,11 @@ function Window({
   )
 }
 
-function WindowTrigger({ onClick, ...props }: WindowPrimitive.Trigger.Props) {
+function WindowTrigger({
+  onClick,
+  className,
+  ...props
+}: WindowPrimitive.Trigger.Props) {
   const context = React.useContext(WindowContext)
   return (
     <WindowPrimitive.Trigger
@@ -364,6 +368,14 @@ function WindowTrigger({ onClick, ...props }: WindowPrimitive.Trigger.Props) {
         context?.setTrigger(event.currentTarget)
         onClick?.(event)
       }}
+      // A button centers its lines; a trigger in running text that wraps
+      // keeps to the start like the lines around it.
+      className={(state) =>
+        cn(
+          "text-start",
+          typeof className === "function" ? className(state) : className
+        )
+      }
       {...props}
     />
   )
