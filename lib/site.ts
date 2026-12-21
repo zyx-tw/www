@@ -59,9 +59,9 @@ export function isWriting(path: string) {
 }
 
 /**
- * Work (/project) is off in production while it is redesigned: the nav, the
- * sitemap and the page lists leave it out, and next.config.mjs sends /project
- * to the home page with a 307. Each project's page, /project/<slug>, and the
+ * Work (/work) is off in production while it is redesigned: the nav, the
+ * sitemap and the page lists leave it out, and next.config.mjs sends /work
+ * to the home page with a 307. Each project's page, /work/<slug>, and the
  * Markdown twins stay. `next dev` (the preview at www-dev.zyx.tw) keeps it.
  * Set `workInProduction` in lib/site.json to true to bring it back.
  */
@@ -74,7 +74,7 @@ export const ALL_PAGES = (site.pages as Page[]).filter(
 )
 
 export const PAGES = ALL_PAGES.filter(
-  ({ path }) => WORK_ENABLED || path !== "/project"
+  ({ path }) => WORK_ENABLED || path !== "/work"
 )
 
 /** The Markdown twin of the page at `path`, if it has one. */
@@ -82,7 +82,7 @@ export function markdownFor(path: string) {
   return PAGES.find((page) => page.path === path)?.markdown
 }
 
-/** `path` on the canonical origin, e.g. https://www.zyx.tw/project. */
+/** `path` on the canonical origin, e.g. https://www.zyx.tw/work. */
 export function absoluteUrl(path: string) {
   return new URL(path, SITE_URL).href
 }

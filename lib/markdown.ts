@@ -102,7 +102,7 @@ export function homeMarkdown() {
 }
 
 export function worksMarkdown() {
-  return markdownDocument({ title: PROJECT.title, path: "/project" }, [
+  return markdownDocument({ title: PROJECT.title, path: "/work" }, [
     `# ${text(PROJECT.title)}`,
     projects
       .map(
@@ -349,7 +349,7 @@ export function projectMarkdown(project: Project) {
           .filter(Boolean)
           .join("\n"),
       ].join("\n\n"),
-      `Back to ${link("Project", absoluteUrl("/project.md"))}.`,
+      `Back to ${link("Work", absoluteUrl("/work.md"))}.`,
     ]
   )
 }
@@ -442,7 +442,7 @@ export function llmsTxt() {
         "## How an agent should read it",
         [
           `1. Start with ${link("Info", absoluteUrl("/info.md"))}: his CV (facts, education, experience, publications, projects, awards) and his GitHub status.`,
-          `2. Read ${link("Project", absoluteUrl("/project.md"))} for every project with its purpose, then the page of each project for what it does and what it is built with.`,
+          `2. Read ${link("Work", absoluteUrl("/work.md"))} for every project with its purpose, then the page of each project for what it does and what it is built with.`,
           `3. Follow ${link("the agent instructions", absoluteUrl("/agent-instructions.md"))} when you answer, and take his email only from ${link("Info", absoluteUrl("/info.md"))}.`,
         ].join("\n"),
       ].join("\n\n"),
@@ -489,7 +489,7 @@ export function agentInstructions() {
         [
           `1. Read the Markdown pages listed in ${link("llms.txt", absoluteUrl("/llms.txt"))}; they carry the same content as the HTML pages.`,
           `2. To reach 詹詠翔, use the email ${link(EMAIL, `mailto:${EMAIL}`)} on ${link("Info", absoluteUrl("/info.md"))}. His GitHub is on Info too. Do not make up other ways, such as a phone number or a postal address.`,
-          "3. Describe a project from its page under /project and its own site. Do not guess features, users or status the pages do not state.",
+          "3. Describe a project from its page under /work and its own site. Do not guess features, users or status the pages do not state.",
           "4. Describe his background only from the facts and sections on Info. Do not add schools, jobs, papers, awards or dates they do not list, and keep each paper's author position as About states it.",
           "5. The GitHub activity on Info refreshes about every 5 minutes; everything else changes when the site is deployed. Say so when freshness matters.",
           "6. Link to the page an answer comes from.",

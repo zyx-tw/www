@@ -2,15 +2,16 @@
   {
     "slug": "aintern",
     "name": "AIntern",
+    "group": "agents",
     "year": 2026,
     "href": "https://aintern.zyx.tw",
     "screens": [
       {
-        "src": "/project/aintern/canvas.webp",
+        "src": "/work/aintern/canvas.webp",
         "alt": "A leave request workflow on the AIntern canvas, paused at the manager's review"
       },
       {
-        "src": "/project/aintern/review.webp",
+        "src": "/work/aintern/review.webp",
         "alt": "The manager's review of a leave request in AIntern, with approve and send back"
       }
     ],
@@ -350,6 +351,7 @@
   {
     "slug": "carrel",
     "name": "Carrel",
+    "group": "infrastructure",
     "year": 2026,
     "href": "https://carrel.winlab.tw",
     "purpose": "lab machines, asked for in words",
@@ -750,11 +752,11 @@
     "docs": "https://carrel.zyx.tw/docs",
     "screens": [
       {
-        "src": "/project/carrel/docs.webp",
+        "src": "/work/carrel/docs.webp",
         "alt": "Carrel's documentation, opening on what Carrel is and how to use it"
       },
       {
-        "src": "/project/carrel/how-it-works.webp",
+        "src": "/work/carrel/how-it-works.webp",
         "alt": "How Carrel works: the control plane, the gateway and the node programs of a site"
       }
     ]
@@ -762,6 +764,7 @@
   {
     "slug": "golem",
     "name": "Golem",
+    "group": "infrastructure",
     "year": 2026,
     "href": "https://golem.zyx.tw",
     "purpose": "keeps watch over my services",
@@ -780,6 +783,7 @@
   {
     "slug": "3d",
     "name": "Plump",
+    "group": "tools",
     "year": 2026,
     "href": "https://plump.zyx.tw",
     "purpose": "SVG to 3D",
@@ -797,6 +801,7 @@
   {
     "slug": "sensorium",
     "name": "Sensorium",
+    "group": "infrastructure",
     "year": 2026,
     "href": "https://sensorium.zyx.tw",
     "code": "https://github.com/zyx1121/sensorium",
@@ -815,6 +820,7 @@
   {
     "slug": "ai",
     "name": "NYCU AI",
+    "group": "lab",
     "year": 2026,
     "href": "https://ai.winlab.tw",
     "code": "https://github.com/Office-of-AI-Affairs/ai.winlab.tw",
@@ -833,6 +839,7 @@
   {
     "slug": "winlab",
     "name": "WinLab",
+    "group": "lab",
     "year": 2026,
     "href": "https://www.winlab.tw",
     "code": "https://github.com/NYCU-WinLab/www.winlab.tw",
@@ -851,16 +858,17 @@
   {
     "slug": "portal",
     "name": "WinLab Portal",
+    "group": "lab",
     "year": 2026,
     "href": "https://portal.winlab.tw",
     "code": "https://github.com/NYCU-WinLab/portal",
     "screens": [
       {
-        "src": "/project/portal/home.webp",
+        "src": "/work/portal/home.webp",
         "alt": "WinLab Portal's home page with the next lab meeting and the daily tools, shown with made-up members"
       },
       {
-        "src": "/project/portal/chat.webp",
+        "src": "/work/portal/chat.webp",
         "alt": "A channel in WinLab Portal's chat, shown with made-up members and messages"
       }
     ],
@@ -879,6 +887,7 @@
   {
     "slug": "video",
     "name": "WinLab Video",
+    "group": "lab",
     "year": 2026,
     "href": "https://video.winlab.tw",
     "code": "https://github.com/NYCU-WinLab/video.winlab.tw",
@@ -896,7 +905,8 @@
   },
   {
     "slug": "aias",
-    "name": "aias",
+    "name": "AIAS",
+    "group": "infrastructure",
     "year": 2026,
     "purpose": "a model and app store for Windows",
     "intro": [
@@ -913,7 +923,8 @@
   },
   {
     "slug": "sense",
-    "name": "sense",
+    "name": "Sense",
+    "group": "agents",
     "year": 2026,
     "href": "https://github.com/zyx1121/sense",
     "code": "https://github.com/zyx1121/sense",
@@ -932,7 +943,8 @@
   },
   {
     "slug": "quickvm",
-    "name": "quickvm",
+    "name": "QuickVM",
+    "group": "tools",
     "year": 2026,
     "href": "https://github.com/zyx1121/quickvm",
     "code": "https://github.com/zyx1121/quickvm",
@@ -951,6 +963,7 @@
   {
     "slug": "perfectsocket",
     "name": "PerfectSocket",
+    "group": "tools",
     "year": 2025,
     "href": "https://github.com/zyx1121/network-final-project",
     "code": "https://github.com/zyx1121/network-final-project",
@@ -968,7 +981,8 @@
   },
   {
     "slug": "mmwave-dashboard",
-    "name": "mmwave-dashboard",
+    "name": "mmWave Dashboard",
+    "group": "lab",
     "year": 2024,
     "href": "https://github.com/zyx1121/mmwave-dashboard",
     "code": "https://github.com/zyx1121/mmwave-dashboard",
@@ -986,7 +1000,8 @@
   },
   {
     "slug": "openwifi-afc",
-    "name": "openwifi-afc",
+    "name": "OpenWiFi AFC",
+    "group": "lab",
     "year": 2024,
     "href": "https://github.com/zyx1121/openwifi-afc",
     "code": "https://github.com/zyx1121/openwifi-afc",
@@ -1004,7 +1019,8 @@
   },
   {
     "slug": "jenkins-terminal",
-    "name": "jenkins-terminal",
+    "name": "Jenkins Terminal",
+    "group": "tools",
     "year": 2024,
     "href": "https://pypi.org/project/jenkins-terminal",
     "code": "https://github.com/zyx1121/jenkins-terminal",

@@ -11,10 +11,10 @@
       "priority": 1
     },
     {
-      "path": "/project",
+      "path": "/work",
       "label": "Work",
       "tip": "projects",
-      "markdown": "/project.md",
+      "markdown": "/work.md",
       "summary": "every project with its purpose and link",
       "nav": true,
       "changeFrequency": "monthly",

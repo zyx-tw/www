@@ -31,7 +31,16 @@ export type Section = {
 export type Project = {
   /** File-safe id; the preview files are named after it. */
   slug: string
+  /**
+   * The name the project gives itself, the same string on Work, in its
+   * window, on its page and in the breadcrumb. Each word starts with a
+   * capital unless the project writes it otherwise (AIntern, mmWave), and
+   * an abbreviation stays in capitals (AIAS, AFC). Never a repository slug,
+   * never with a subtitle.
+   */
   name: string
+  /** Its group on Work (GROUPS). */
+  group: GroupId
   /** The year it started, for Info's list of projects. */
   year: number
   /** Where it runs, or its public repository. Left out when neither is public. */
@@ -41,14 +50,14 @@ export type Project = {
   /** Its public documentation, shown under Details. */
   docs?: string
   /**
-   * Real screens of a larger project, 2x webp under public/project/<slug>/,
+   * Real screens of a larger project, 2x webp under public/work/<slug>/,
    * opened in a window from the list and the project's page. Taken from
    * public pages or demo data only.
    */
   screens?: { src: string; alt: string }[]
   /** What it is for, in about 32 characters: the row shows it on one line. */
   purpose: string
-  /** Its page at /project/<slug>: a few short paragraphs, one idea each. */
+  /** Its page at /work/<slug>: a few short paragraphs, one idea each. */
   intro: string[]
   /**
    * The rest of its page, for a project with more to say: how it works, its
@@ -73,16 +82,41 @@ export type Project = {
   }
 }
 
+/** Work's groups, in order: one word each. */
+export const GROUPS = [
+  { id: "infrastructure", label: "Infrastructure" },
+  { id: "agents", label: "Agents" },
+  { id: "lab", label: "Lab" },
+  { id: "tools", label: "Tools" },
+] as const
+
+export type GroupId = (typeof GROUPS)[number]["id"]
+
 /**
- * The single project list: /project with its preview stage, each project's
- * page at /project/<slug>, their Markdown twins and llms.txt (lib/markdown.ts),
+ * The single project list: /work, each project's
+ * page at /work/<slug>, their Markdown twins and llms.txt (lib/markdown.ts),
  * the JSON-LD and the preview capture script all read lib/projects.json, so adding a project is one edit there.
  */
 export const projects = data as Project[]
 
+/**
+ * Work's index: each group with its projects, the larger ones (with real
+ * screens) first, then in the order of lib/projects.json.
+ */
+export function projectGroups() {
+  return GROUPS.map((group) => ({
+    ...group,
+    projects: projects
+      .filter((project) => project.group === group.id)
+      .sort(
+        (a, b) => Number(!!b.screens?.length) - Number(!!a.screens?.length)
+      ),
+  }))
+}
+
 /** The project's own page on this site. */
 export function projectPath(project: Pick<Project, "slug">) {
-  return `/project/${project.slug}`
+  return `/work/${project.slug}`
 }
 
 export function findProject(slug: string) {

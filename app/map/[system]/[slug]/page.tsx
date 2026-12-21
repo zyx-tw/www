@@ -58,7 +58,7 @@ export async function generateMetadata({
  * to know first, the text in sections with their figures, the notes to go
  * on to by the way they are linked, then its system as a small chart. A figure
  * with steps is told by scrolling (components/scrolly.tsx); the rest are the
- * same as on a project's page (app/project/[slug]/page.tsx).
+ * same as on a project's page (app/work/[slug]/page.tsx).
  * The list of earlier versions stays in the data and is not shown.
  */
 export default async function NotePage({

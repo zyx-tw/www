@@ -36,7 +36,7 @@ function trailOf(pathname: string, names: Record<string, string>) {
     return label ? [{ label, href: `${page.path}/${under}` }] : []
   })
   const first =
-    WORK_ENABLED || page.path !== "/project"
+    WORK_ENABLED || page.path !== "/work"
       ? [{ label: page.label, href: page.path }]
       : []
   return [...first, ...steps].map((step, index, all) =>

@@ -251,12 +251,12 @@ const SELECTED = [
   "Plump",
   "NYCU AI",
   "WinLab Portal",
-  "sense",
-  "quickvm",
+  "Sense",
+  "QuickVM",
   "PerfectSocket",
-  "mmwave-dashboard",
-  "openwifi-afc",
-  "jenkins-terminal",
+  "mmWave Dashboard",
+  "OpenWiFi AFC",
+  "Jenkins Terminal",
 ]
 
 for (const name of SELECTED) {
