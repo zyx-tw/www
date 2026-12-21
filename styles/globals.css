@@ -1151,6 +1151,21 @@ html[data-screensaver] {
   &[data-shaded] [data-slot="window-body"] {
     display: none;
   }
+  /* The paper brings its own room for the Aqua body, which has none. */
+  &[data-window-kind="paper"] [data-slot="window-body"] > article > div {
+    padding: 0;
+  }
+  /* A phone puts the title on its own line, the controls on the next. */
+  @media (width < 40rem) {
+    & [data-slot="window-bar"] {
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      row-gap: 0.5rem;
+    }
+    & [data-slot="window-title"] {
+      flex-basis: 100%;
+    }
+  }
 }
 
 /* B: the title band floats over the body, blurred and see-through. */
@@ -1177,6 +1192,9 @@ html[data-screensaver] {
   }
   & [data-slot="window-body"] {
     padding-top: 3.25rem;
+    @media (width < 40rem) {
+      padding-top: 5.375rem;
+    }
   }
   &[data-shaded] {
     min-height: 3.25rem;
@@ -1185,15 +1203,20 @@ html[data-screensaver] {
 
 /* C: the front window's title in brackets; the controls on hover. */
 [data-skin="bracket"] {
+  /* The brackets sit outside the text that truncates, so both show. */
+  & [data-slot="window-title"] {
+    display: flex;
+    flex: 0 1 auto;
+    margin-right: auto;
+    @media (width < 40rem) {
+      flex-basis: 100%;
+    }
+  }
   &:not([data-back]) [data-slot="window-title"]::before {
     content: "[";
   }
   &:not([data-back]) [data-slot="window-title"]::after {
     content: "]";
-  }
-  & [data-slot="window-title"] {
-    flex: 0 1 auto;
-    margin-right: auto;
   }
   @media (hover: hover) {
     & [data-slot="window-button"] {

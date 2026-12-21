@@ -4,7 +4,8 @@ import Link from "next/link"
 
 import { cn } from "@/lib/utils"
 import { column, page } from "@/lib/layout"
-import type { WindowDescriptor, ZyxSkin } from "@/components/ui/window"
+import { WINDOW_TAKES } from "@/lib/window-demo"
+import type { WindowDescriptor } from "@/components/ui/window"
 import { cornerLink } from "@/components/corners"
 import { OpenWindow } from "@/components/site-windows"
 
@@ -12,12 +13,6 @@ import { OpenWindow } from "@/components/site-windows"
  * A design exploration for zyx-tw/ui#124, on www-dev only: the same three
  * windows in each take on a zyx.tw window frame. Not for production.
  */
-
-export const WINDOW_TAKES: { take: string; skin: ZyxSkin; name: string }[] = [
-  { take: "a", skin: "line", name: "Line" },
-  { take: "b", skin: "band", name: "Band" },
-  { take: "c", skin: "bracket", name: "Bracket" },
-]
 
 export function WindowDemo({
   take,

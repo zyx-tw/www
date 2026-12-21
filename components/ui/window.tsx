@@ -206,9 +206,7 @@ function dockTarget(id?: string) {
   // A dock can mark where each window parks (data-dock-target="<id>") and
   // where the next one goes (data-dock-target="").
   const candidates = [
-    ...(id
-      ? [`[data-dock-target="${CSS.escape(id)}"]`]
-      : []),
+    ...(id ? [`[data-dock-target="${CSS.escape(id)}"]`] : []),
     '[data-dock-target=""]',
     '[data-slot="corner-menu"][data-dock]',
   ]
@@ -720,7 +718,7 @@ function WindowPopup({
           data-slot="window-title"
           className="min-w-0 flex-1 truncate font-heading font-medium"
         >
-          {title}
+          <span className="min-w-0 truncate">{title}</span>
         </WindowPrimitive.Title>
         {link ? (
           <a

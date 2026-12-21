@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
-import { WINDOW_TAKES, WindowDemo } from "@/components/dev-window"
-import { demoWindows } from "@/lib/window-demo"
+import { WindowDemo } from "@/components/dev-window"
+import { WINDOW_TAKES, demoWindows } from "@/lib/window-demo"
 
 export const metadata: Metadata = {
   title: "Window",
