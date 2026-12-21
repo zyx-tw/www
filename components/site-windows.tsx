@@ -27,6 +27,7 @@ const VIEWERS: WindowViewers = {
   screens: lazy(() => import("@/components/screens-viewer")),
   pdf: lazy(() => import("@/components/pdf-viewer")),
   paper: lazy(() => import("@/components/paper-viewer")),
+  project: lazy(() => import("@/components/project-window")),
 }
 
 export function SiteWindows({ children }: { children: React.ReactNode }) {

@@ -52,6 +52,7 @@ export function fillsViewport(pathname: string) {
   return (
     pathname === "/" ||
     pathname === "/project" ||
+    pathname.startsWith("/dev/") ||
     /^\/map(\/[^/]+)?$/.test(pathname)
   )
 }
