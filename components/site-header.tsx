@@ -12,7 +12,7 @@ import {
 } from "@/components/corners"
 import { enter } from "@/lib/layout"
 
-import { PAGES } from "@/lib/site"
+import { ALL_PAGES, PAGES, WORK_ENABLED } from "@/lib/site"
 
 const NAV = PAGES.filter((page) => page.nav)
 
@@ -22,7 +22,9 @@ const NAV = PAGES.filter((page) => page.nav)
  * to a name): a project, a system, or a system and its note.
  */
 function trailOf(pathname: string, names: Record<string, string>) {
-  const page = PAGES.find(
+  // A project's page keeps its own step while Work is off; the Work step
+  // goes, since its link would only lead home.
+  const page = ALL_PAGES.find(
     ({ path }) =>
       path !== "/" && (pathname === path || pathname.startsWith(`${path}/`))
   )
@@ -33,9 +35,12 @@ function trailOf(pathname: string, names: Record<string, string>) {
     const label = names[under]
     return label ? [{ label, href: `${page.path}/${under}` }] : []
   })
-  return [{ label: page.label, href: page.path }, ...steps].map(
-    (step, index, all) =>
-      index === all.length - 1 ? { label: step.label } : step
+  const first =
+    WORK_ENABLED || page.path !== "/project"
+      ? [{ label: page.label, href: page.path }]
+      : []
+  return [...first, ...steps].map((step, index, all) =>
+    index === all.length - 1 ? { label: step.label } : step
   )
 }
 
@@ -71,7 +76,8 @@ export function SiteHeader({
       // through; where the column clears them, the header is clear.
       className={enter}
       scrolls={!fills && under}
-      foldNav
+      // One label needs no MENU to fold behind.
+      foldNav={NAV.length > 1}
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={

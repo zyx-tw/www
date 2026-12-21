@@ -68,10 +68,13 @@ export function isWriting(path: string) {
 export const WORK_ENABLED =
   site.workInProduction || process.env.NODE_ENV !== "production"
 
-export const PAGES = (site.pages as Page[]).filter(
-  ({ path }) =>
-    (WRITING_ENABLED || !isWriting(path)) &&
-    (WORK_ENABLED || path !== "/project")
+/** Every page that is on, Work included: the breadcrumb of a project's page. */
+export const ALL_PAGES = (site.pages as Page[]).filter(
+  ({ path }) => WRITING_ENABLED || !isWriting(path)
+)
+
+export const PAGES = ALL_PAGES.filter(
+  ({ path }) => WORK_ENABLED || path !== "/project"
 )
 
 /** The Markdown twin of the page at `path`, if it has one. */
