@@ -140,9 +140,11 @@ export function CornerMenu({
         onClickCapture={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOpen(false)
         }}
-        // As wide as its longest link, and moved out by its own padding, so
-        // the links' text ends where MENU's does.
-        className="absolute top-full -right-4 mt-3 w-max rounded-control border border-border bg-background/95 px-4 py-3 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
+        // As wide as its longest link, with the same room from the letters
+        // to the frame on all four sides, about 21px: 20px across, and down
+        // each row's 8px, the line's half leading and the face's room above
+        // and below its capitals, less the little padding left here.
+        className="absolute top-full right-0 mt-3 w-max rounded-control border border-border bg-background/95 px-5 pt-1.5 pb-1 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
       >
         <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
       </div>
