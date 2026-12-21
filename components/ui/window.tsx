@@ -234,7 +234,20 @@ function fly(element: HTMLElement, target: HTMLElement, into: boolean) {
  * buttons on the left. Both are drawn in CSS and inline SVG. The skin
  * changes the frame only: what a viewer draws inside stays the same.
  */
-type WindowSkin = "plain" | "xp" | "aqua"
+type WindowSkin = "plain" | "xp" | "aqua" | ZyxSkin
+
+/**
+ * Three takes on a window in the zyx.tw language, for zyx-tw/ui#124: a
+ * hairline frame with the title as a corner label and the controls as words.
+ * "line" has no title band, "band" a blurred see-through one the body
+ * scrolls under, "bracket" brackets the front window's title and shows the
+ * controls on hover (always on touch). One stays once Loki picks.
+ */
+type ZyxSkin = "line" | "band" | "bracket"
+
+function isZyx(skin: WindowSkin): skin is ZyxSkin {
+  return skin === "line" || skin === "band" || skin === "bracket"
+}
 
 // The skin a WindowProvider sets for every window under it.
 const SkinContext = React.createContext<WindowSkin>("plain")
@@ -465,7 +478,8 @@ function WindowPopup({
   const [shaded, setShaded] = React.useState(false)
   const xp = skin === "xp"
   // The period skins share the three buttons; CSS puts them in place.
-  const period = skin !== "plain"
+  const zyx = isZyx(skin)
+  const period = skin === "xp" || skin === "aqua"
   const Glyph = skin === "aqua" ? AquaGlyph : XpGlyph
   const trailing = React.useRef<Trail | null>(null)
   const endTrail = React.useRef(() => {})
@@ -705,7 +719,37 @@ function WindowPopup({
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : null}
-        {period ? (
+        {zyx ? (
+          <>
+            <button
+              type="button"
+              data-slot="window-button"
+              data-action={shaded ? "expand" : "minimize"}
+              aria-pressed={shaded}
+              onClick={minimize}
+            >
+              Min
+              <span className="sr-only">imize</span>
+            </button>
+            <button
+              type="button"
+              data-slot="window-button"
+              data-action={maximized ? "restore" : "maximize"}
+              aria-pressed={maximized}
+              onClick={toggleMaximized}
+            >
+              Max
+              <span className="sr-only">imize</span>
+            </button>
+            <WindowPrimitive.Close
+              data-slot="window-button"
+              data-action="close"
+              render={<button type="button" />}
+            >
+              Close
+            </WindowPrimitive.Close>
+          </>
+        ) : period ? (
           <>
             <button
               type="button"
@@ -771,7 +815,9 @@ function WindowPopup({
         {children}
       </div>
       {/* Muted, not the border token, so the edge shows on a dark page too. */}
-      {period ? null : <FrameEdges className="text-muted-foreground/40" />}
+      {period || zyx ? null : (
+        <FrameEdges className="text-muted-foreground/40" />
+      )}
     </WindowPrimitive.Popup>
   )
 }
@@ -1208,5 +1254,6 @@ export {
   type WindowLink,
   type WindowSkin,
   type WindowTrail,
+  type ZyxSkin,
   type WindowViewers,
 }
