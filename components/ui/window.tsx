@@ -44,8 +44,8 @@ function markFront() {
   )
 }
 
-// Dragging and maximizing are for a pointer on a wide screen; on a phone the
-// window is a sheet at the bottom.
+// A wide screen places a window beside its trigger and keeps the corners'
+// own minimize; a phone opens it small in the middle and docks it in MENU.
 function isWide() {
   return window.matchMedia("(min-width: 40rem)").matches
 }
@@ -162,15 +162,65 @@ function clearTrail(trail: Trail | null) {
   trail.layer.remove()
 }
 
-// How far a window may move from the center each way and stay inside the
-// viewport. It opens centered, so the gap on its left at offset 0 is the
-// reach either way (scrollbar gutters included).
+// How far the top corners reach down: the band under them where there is
+// one, else the corners' own text and a gap.
+function cornersBottom() {
+  const header = document.querySelector('header[data-slot="corner-band"]')
+  if (!header) return 0
+  const band = header.getBoundingClientRect()
+  if (band.height > 0) return band.bottom
+  let bottom = 0
+  for (const corner of header.children)
+    bottom = Math.max(bottom, corner.getBoundingClientRect().bottom)
+  return bottom ? bottom + GAP : 0
+}
+
+// How far a window may move from where it opened (offset 0) each way and
+// stay inside the viewport, scrollbar gutters included. On a phone it also
+// stays clear of the top corners and, by the same height, of Safari's
+// toolbar at the bottom.
 function reach(element: HTMLElement, offset: { x: number; y: number }) {
   const box = element.getBoundingClientRect()
+  const viewport = document.documentElement
+  const left = box.left - offset.x
+  const top = box.top - offset.y
+  const right = viewport.clientWidth - left - box.width
+  const bottom = viewport.clientHeight - top - box.height
+  const clear = isWide() ? 0 : cornersBottom()
   return {
-    x: Math.max(0, box.left - offset.x),
-    y: Math.max(0, box.top - offset.y),
+    minX: -Math.max(0, left),
+    maxX: Math.max(0, right),
+    minY: -Math.max(0, top - clear),
+    maxY: Math.max(0, bottom - clear),
   }
+}
+
+// The MENU that docks minimized windows, when it is on screen and wired to
+// the WindowProvider (TopCorners with `dock`).
+function dockTarget() {
+  const menu = document.querySelector<HTMLElement>(
+    '[data-slot="corner-menu"][data-dock]'
+  )
+  return menu && menu.getClientRects().length > 0 ? menu : null
+}
+
+// The window flies into MENU, shrinking toward it as it fades, or back out
+// of it the same way. Under reduced motion it only fades.
+function fly(element: HTMLElement, target: HTMLElement, into: boolean) {
+  const from = element.getBoundingClientRect()
+  const to = target.getBoundingClientRect()
+  const docked = reducesMotion()
+    ? { opacity: 0 }
+    : {
+        opacity: 0,
+        transform: `translate(${to.left + to.width / 2 - (from.left + from.width / 2)}px, ${to.top + to.height / 2 - (from.top + from.height / 2)}px) scale(${Math.max(0.05, to.width / from.width)})`,
+      }
+  const shown = { opacity: 1, transform: "none" }
+  return element.animate(into ? [shown, docked] : [docked, shown], {
+    duration: 200,
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    fill: "forwards",
+  })
 }
 
 /**
@@ -337,6 +387,13 @@ type WindowContentProps = Omit<WindowPrimitive.Popup.Props, "title" | "ref"> & {
    * ends, or with "stay" at the next press anywhere. Off under reduced motion.
    */
   trail?: WindowTrail
+  /**
+   * Docks the window instead of rolling it up, when its minimize button is
+   * pressed on a phone with a MENU dock on screen. The WindowProvider sets it.
+   */
+  onDock?: () => void
+  /** Parked in the dock: hidden and inert, its place and size kept. */
+  docked?: boolean
 }
 
 // The portal renders its children only while the window is open, so the
@@ -359,6 +416,8 @@ function WindowPopup({
   skin: ownSkin,
   link,
   trail = false,
+  onDock,
+  docked = false,
   ...props
 }: WindowContentProps) {
   const providerSkin = React.useContext(SkinContext)
@@ -433,9 +492,12 @@ function WindowPopup({
       if (element.hasAttribute("data-maximized")) return
       const { x, y } = offset.current
       const limit = reach(element, offset.current)
-      const inside = (value: number, most: number) =>
-        Math.min(most, Math.max(-most, value))
-      move(element, offset.current, inside(x, limit.x), inside(y, limit.y))
+      move(
+        element,
+        offset.current,
+        Math.min(limit.maxX, Math.max(limit.minX, x)),
+        Math.min(limit.maxY, Math.max(limit.minY, y))
+      )
     }
     window.addEventListener("resize", keepInside)
     return () => {
@@ -446,6 +508,38 @@ function WindowPopup({
       notify?.(null)
     }
   }, [ref, triggerRef])
+
+  // Parked in the dock it leaves the stack, so Esc never closes it unseen;
+  // back out, it comes to the front from MENU and takes focus.
+  const wasDocked = React.useRef(docked)
+  React.useLayoutEffect(() => {
+    const element = ref.current
+    if (!element || wasDocked.current === docked) return
+    wasDocked.current = docked
+    if (docked) {
+      drop(element)
+      return
+    }
+    element.getAnimations().forEach((animation) => animation.cancel())
+    raise(element)
+    element.focus()
+    const target = dockTarget()
+    if (target) fly(element, target, false).finished.then(
+      (animation) => animation.cancel(),
+      () => {}
+    )
+  }, [docked, ref])
+
+  const minimize = () => {
+    const element = ref.current
+    const target = dockTarget()
+    if (!element || !onDock || isWide() || !target) {
+      setShaded((value) => !value)
+      return
+    }
+    target.focus()
+    fly(element, target, true).finished.then(onDock, () => {})
+  }
 
   const toggleMaximized = () => {
     const element = ref.current
@@ -483,21 +577,17 @@ function WindowPopup({
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const element = ref.current
-    if (!element || maximized || event.button !== 0 || !isWide()) return
+    if (!element || maximized || event.button !== 0) return
     if ((event.target as Element).closest("button, a")) return
     settled.current = true
     const { x, y } = offset.current
-    const limit = reach(element, offset.current)
     drag.current = {
       pointer: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       fromX: x,
       fromY: y,
-      minX: -limit.x,
-      maxX: limit.x,
-      minY: -limit.y,
-      maxY: limit.y,
+      ...reach(element, offset.current),
     }
     event.currentTarget.setPointerCapture(event.pointerId)
     event.preventDefault()
@@ -548,6 +638,8 @@ function WindowPopup({
       ref={ref}
       data-slot="window-content"
       data-maximized={maximized ? "" : undefined}
+      data-docked={docked ? "" : undefined}
+      inert={docked}
       data-skin={skin}
       data-shaded={shaded ? "" : undefined}
       onPointerDownCapture={(event) => raise(event.currentTarget)}
@@ -555,8 +647,10 @@ function WindowPopup({
       className={cn(
         "fixed inset-0 z-(--window-z) m-auto flex h-fit max-h-11/12 w-11/12 max-w-2xl translate-x-(--window-x) translate-y-(--window-y) flex-col rounded-window bg-background text-body text-foreground shadow-window transition-none duration-overlay outline-none data-dragging:will-change-transform data-open:animate-in data-open:fade-in-0 data-open:zoom-in-96 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-96",
         "data-maximized:h-full data-maximized:max-h-none data-maximized:w-full data-maximized:max-w-none data-maximized:translate-none data-maximized:rounded-none",
-        // A phone gets a full-width sheet at the bottom, with no dragging.
-        "max-sm:top-auto max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:translate-none",
+        // A phone gets a small window in the middle, 16px in from the sides
+        // and 60% of the viewport tall, that drags and fills the screen.
+        "max-sm:inset-x-4 max-sm:h-3/5 max-sm:w-auto max-sm:max-w-none max-sm:data-maximized:inset-x-0 max-sm:data-maximized:h-full",
+        "data-docked:hidden",
         className
       )}
       {...props}
@@ -571,7 +665,7 @@ function WindowPopup({
           if ((event.target as Element).closest("button, a")) return
           if (isWide()) toggleMaximized()
         }}
-        className="flex shrink-0 items-center gap-1 p-1 pl-4 select-none sm:cursor-grab sm:touch-none sm:active:cursor-grabbing sm:in-data-maximized:cursor-default"
+        className="flex shrink-0 cursor-grab touch-none items-center gap-1 p-1 pl-4 select-none active:cursor-grabbing in-data-maximized:cursor-default"
       >
         <WindowPrimitive.Title
           data-slot="window-title"
@@ -599,7 +693,7 @@ function WindowPopup({
               data-action={shaded ? "expand" : "minimize"}
               className="grid place-items-center"
               aria-expanded={!shaded}
-              onClick={() => setShaded((value) => !value)}
+              onClick={minimize}
             >
               <Glyph action="minimize" />
               <span className="sr-only">{shaded ? "Expand" : "Minimize"}</span>
@@ -608,7 +702,7 @@ function WindowPopup({
               type="button"
               data-slot="window-button"
               data-action={maximized ? "restore" : "maximize"}
-              className="grid place-items-center max-sm:hidden"
+              className="grid place-items-center"
               onClick={toggleMaximized}
             >
               <Glyph action={maximized ? "restore" : "maximize"} />
@@ -631,7 +725,7 @@ function WindowPopup({
             <Button
               variant="ghost"
               size="icon"
-              className="grid place-items-center max-sm:hidden"
+              className="grid place-items-center"
               onClick={toggleMaximized}
             >
               {maximized ? <Minimize2Icon /> : <Maximize2Icon />}
@@ -652,7 +746,7 @@ function WindowPopup({
       {/* The box inside scrolls, so the frame stays on the window's edge. */}
       <div
         data-slot="window-body"
-        className="min-h-0 flex-1 overflow-auto px-4 pb-4 in-data-dragging:pointer-events-none"
+        className="min-h-0 flex-1 overflow-auto overscroll-contain px-4 pb-4 in-data-dragging:pointer-events-none"
       >
         {children}
       </div>
@@ -806,6 +900,8 @@ interface OpenWindow {
   descriptor: WindowDescriptor
   open: boolean
   opener: HTMLElement | null
+  /** Minimized into MENU on a phone. */
+  docked?: boolean
 }
 
 interface WindowsValue {
@@ -830,6 +926,22 @@ function windowId(descriptor: WindowDescriptor) {
 }
 
 const WindowsContext = React.createContext<WindowsValue | null>(null)
+
+/** A window parked in MENU, as the dock lists it. */
+interface DockedWindow {
+  id: string
+  title: string
+}
+
+/** The windows docked in MENU, and what MENU does with them. */
+interface WindowDock {
+  items: DockedWindow[]
+  /** Brings a docked window back, at the place and size it left. */
+  restore: (id: string) => void
+  close: (id: string) => void
+}
+
+const DockContext = React.createContext<WindowDock | null>(null)
 
 function WindowProvider({
   viewers,
@@ -861,7 +973,7 @@ function WindowProvider({
         setWindows((list) =>
           list.some((item) => item.id === id)
             ? list.map((item) =>
-                item.id === id ? { ...item, open: true } : item
+                item.id === id ? { ...item, open: true, docked: false } : item
               )
             : [...list, { id, descriptor, open: true, opener: from }]
         )
@@ -876,9 +988,49 @@ function WindowProvider({
     []
   )
 
+  const setDocked = React.useCallback((id: string, docked: boolean) => {
+    setWindows((list) =>
+      list.map((item) => (item.id === id ? { ...item, docked } : item))
+    )
+  }, [])
+
+  // A window docked on a phone comes back when the screen widens, where
+  // there is no MENU to hold it.
+  React.useEffect(() => {
+    const wide = window.matchMedia("(min-width: 40rem)")
+    const undock = () => {
+      if (wide.matches)
+        setWindows((list) =>
+          list.some((item) => item.docked)
+            ? list.map((item) => ({ ...item, docked: false }))
+            : list
+        )
+    }
+    wide.addEventListener("change", undock)
+    return () => wide.removeEventListener("change", undock)
+  }, [])
+
+  const dock = React.useMemo<WindowDock>(
+    () => ({
+      items: windows
+        .filter((item) => item.open && item.docked)
+        .map((item) => ({ id: item.id, title: item.descriptor.title })),
+      restore: (id) => setDocked(id, false),
+      close: (id) =>
+        setWindows((list) =>
+          list.map((item) =>
+            item.id === id ? { ...item, open: false, docked: false } : item
+          )
+        ),
+    }),
+    [windows, setDocked]
+  )
+
   return (
     <WindowsContext.Provider value={value}>
-      <SkinContext.Provider value={skin}>{children}</SkinContext.Provider>
+      <DockContext.Provider value={dock}>
+        <SkinContext.Provider value={skin}>{children}</SkinContext.Provider>
+      </DockContext.Provider>
       {windows.map((item) => {
         const Viewer = viewers[item.descriptor.kind]
         return (
@@ -906,6 +1058,8 @@ function WindowProvider({
                 else popups.current.delete(item.id)
               }}
               opener={item.opener}
+              docked={item.docked}
+              onDock={() => setDocked(item.id, true)}
               finalFocus={() =>
                 item.opener?.isConnected ? item.opener : false
               }
@@ -931,6 +1085,14 @@ function WindowProvider({
       })}
     </WindowsContext.Provider>
   )
+}
+
+/**
+ * The windows docked in MENU, for `dock` on TopCorners; null without a
+ * WindowProvider above, so a site without windows can call it too.
+ */
+function useWindowDock() {
+  return React.useContext(DockContext)
 }
 
 function useWindows() {
@@ -1018,8 +1180,11 @@ export {
   WindowFooter,
   WindowProvider,
   WindowTrigger,
+  useWindowDock,
   useWindows,
+  type DockedWindow,
   type WindowDescriptor,
+  type WindowDock,
   type WindowLink,
   type WindowSkin,
   type WindowTrail,
