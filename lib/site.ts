@@ -58,8 +58,23 @@ export function isWriting(path: string) {
   return path === "/map" || path.startsWith("/map/") || path === "/map.md"
 }
 
-export const PAGES = (site.pages as Page[]).filter(
+/**
+ * Work (/project) is off in production while it is redesigned: the nav, the
+ * sitemap and the page lists leave it out, and next.config.mjs sends /project
+ * to the home page with a 307. Each project's page, /project/<slug>, and the
+ * Markdown twins stay. `next dev` (the preview at www-dev.zyx.tw) keeps it.
+ * Set `workInProduction` in lib/site.json to true to bring it back.
+ */
+export const WORK_ENABLED =
+  site.workInProduction || process.env.NODE_ENV !== "production"
+
+/** Every page that is on, Work included: the breadcrumb of a project's page. */
+export const ALL_PAGES = (site.pages as Page[]).filter(
   ({ path }) => WRITING_ENABLED || !isWriting(path)
+)
+
+export const PAGES = ALL_PAGES.filter(
+  ({ path }) => WORK_ENABLED || path !== "/project"
 )
 
 /** The Markdown twin of the page at `path`, if it has one. */
