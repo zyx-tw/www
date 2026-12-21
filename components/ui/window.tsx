@@ -649,9 +649,10 @@ function WindowPopup({
       className={cn(
         "fixed inset-0 z-(--window-z) m-auto flex h-fit max-h-11/12 w-11/12 max-w-2xl translate-x-(--window-x) translate-y-(--window-y) flex-col rounded-window bg-background text-body text-foreground shadow-window transition-none duration-overlay outline-none data-dragging:will-change-transform data-open:animate-in data-open:fade-in-0 data-open:zoom-in-96 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-96",
         "data-maximized:h-full data-maximized:max-h-none data-maximized:w-full data-maximized:max-w-none data-maximized:translate-none data-maximized:rounded-none",
-        // A phone gets a small window in the middle, 16px in from the sides
-        // and 60% of the viewport tall, that drags and fills the screen.
-        "max-sm:inset-x-4 max-sm:h-3/5 max-sm:w-auto max-sm:max-w-none max-sm:data-maximized:inset-x-0 max-sm:data-maximized:h-full",
+        // A phone gets a small window in the middle, 16px in from the sides,
+        // as tall as its content up to 60% of the viewport (then the body
+        // scrolls), that drags and fills the screen.
+        "max-sm:inset-x-4 max-sm:max-h-3/5 max-sm:w-auto max-sm:max-w-none max-sm:data-maximized:inset-x-0 max-sm:data-maximized:max-h-none",
         "data-docked:hidden",
         className
       )}
