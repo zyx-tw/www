@@ -524,8 +524,10 @@ function WindowPopup({
     raise(element)
     element.focus()
     const target = dockTarget()
-    if (target) fly(element, target, false).finished.then(
-      (animation) => animation.cancel(),
+    if (!target) return
+    const back = fly(element, target, false)
+    back.finished.then(
+      () => back.cancel(),
       () => {}
     )
   }, [docked, ref])
