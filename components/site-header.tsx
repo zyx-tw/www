@@ -73,8 +73,6 @@ export function SiteHeader({
 
   return (
     <>
-      {take === "b" && <GlyphDock />}
-      {take === "c" && <EdgeDock />}
       <TopCorners
         home="/"
         label="zyx, home"
@@ -126,6 +124,8 @@ export function SiteHeader({
           </nav>
         }
       />
+      {take === "b" && <GlyphDock />}
+      {take === "c" && <EdgeDock />}
     </>
   )
 }

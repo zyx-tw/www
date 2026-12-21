@@ -108,26 +108,27 @@ function Glyph({ kind, className }: { kind: string; className?: string }) {
   }
 }
 
-/** The top right corner's left edge, kept up to date. */
-function useCornerLeft() {
-  const [right, setRight] = React.useState<number | null>(null)
-  React.useEffect(() => {
+/**
+ * Keeps an element 16px left of the top right corner, on its line: set
+ * on the element itself, since the corner's width changes with the page.
+ */
+function useBesideCorner(ref: React.RefObject<HTMLElement | null>) {
+  React.useLayoutEffect(() => {
+    const element = ref.current
     const corner = document.querySelector<HTMLElement>(
       '[data-slot="corner-band"] .corner-right'
     )
-    if (!corner) return
-    const measure = () =>
-      setRight(
-        document.documentElement.clientWidth -
-          corner.getBoundingClientRect().left
-      )
-    measure()
-    const observer = new ResizeObserver(measure)
+    if (!element || !corner) return
+    const place = () => {
+      const left = corner.getBoundingClientRect().left
+      element.style.right = `${document.documentElement.clientWidth - left + 16}px`
+    }
+    place()
+    const observer = new ResizeObserver(place)
     observer.observe(corner)
     observer.observe(document.documentElement)
     return () => observer.disconnect()
-  }, [])
-  return right
+  })
 }
 
 /**
@@ -136,13 +137,13 @@ function useCornerLeft() {
  */
 export function GlyphDock() {
   const dock = useWindowDock()
-  const right = useCornerLeft()
-  if (!dock || right === null) return null
+  const ref = React.useRef<HTMLDivElement>(null)
+  useBesideCorner(ref)
+  if (!dock) return null
   return (
     <div
+      ref={ref}
       data-dock-target=""
-      // 16px left of the corner, on the corners' 26px line.
-      style={{ right: right + 16 }}
       className="fixed top-(--gutter) z-50 flex h-6.5 items-center gap-3 text-muted-foreground"
     >
       {dock.items.map((item) => (
@@ -174,7 +175,7 @@ export function EdgeDock() {
   return (
     <div
       data-dock-target=""
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex min-h-px items-end justify-center gap-1 px-(--gutter) pb-[env(safe-area-inset-bottom)]"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex min-h-px items-end justify-center gap-1 px-(--gutter)"
     >
       {dock.items.map((item) => (
         <button
@@ -196,10 +197,18 @@ export function EdgeDock() {
             start.current = null
             dock.restore(item.id)
           }}
-          className="pointer-events-auto flex max-w-36 min-w-0 touch-none items-center gap-1.5 rounded-t-inner border border-b-0 border-border bg-background px-2.5 pt-1.5 pb-2 text-caption text-muted-foreground uppercase shadow-window transition-colors hover:text-foreground motion-safe:animate-in motion-safe:duration-overlay motion-safe:fade-in motion-safe:slide-in-from-bottom-4"
+          className="pointer-events-auto flex max-w-36 min-w-0 translate-y-3.5 touch-none items-center gap-1.5 rounded-control bg-muted px-3 pt-2 pb-5.5 text-caption text-muted-foreground uppercase transition-colors hover:text-foreground motion-safe:animate-in motion-safe:duration-overlay motion-safe:fade-in motion-safe:slide-in-from-bottom-4"
         >
           <Glyph kind={item.kind} className="size-4 shrink-0" />
-          <span className="truncate">{short(item.title)}</span>
+          {/* A phone fits a word or two for two tabs; past that, glyphs. */}
+          <span
+            className={cn(
+              "truncate",
+              dock.items.length > 2 && "max-sm:sr-only"
+            )}
+          >
+            {short(item.title)}
+          </span>
           <span className="sr-only">, restore</span>
         </button>
       ))}
@@ -253,7 +262,8 @@ export function DockDemo({
         onClick={() =>
           windows.slice(0, 5).forEach((open) => manager.park(open))
         }
-        className={cn(cornerLink, "mt-(--lead)")}
+        // A has no dock on a wide screen: Minimize rolls the window up there.
+        className={cn(cornerLink, "mt-(--lead)", take === "a" && "sm:hidden")}
       >
         Park 5
       </button>
