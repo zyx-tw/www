@@ -84,23 +84,39 @@ export function CornerTip({
 }
 
 /**
+ * Windows parked in MENU on a phone: what `useWindowDock()` from the window
+ * component returns. Corners only read it, so a site without windows needs
+ * no window code.
+ */
+export interface CornerDock {
+  items: { id: string; title: string }[]
+  restore: (id: string) => void
+  close: (id: string) => void
+}
+
+/**
  * The page nav folded behind a MENU link, for a phone without room for it
  * beside the breadcrumb. It opens a panel under the top right corner with the
  * nav's links in a column, and closes on a pick, a tap outside or Escape.
  * The links show no tips there: the open panel already says where each goes.
+ * With `dock` it is also where minimized windows wait: MENU counts them,
+ * `MENU 1`, and lists them under the nav, a pick bringing one back.
  */
 export function CornerMenu({
   label = "Menu",
   linkClassName,
   className,
+  dock,
   children,
 }: {
   label?: string
   /** The corner link style, so MENU looks like the links it hides. */
   linkClassName?: string
   className?: string
+  dock?: CornerDock | null
   children: React.ReactNode
 }) {
+  const docked = dock?.items ?? []
   const [open, setOpen] = React.useState(false)
   const root = React.useRef<HTMLDivElement>(null)
   const id = React.useId()
@@ -125,12 +141,21 @@ export function CornerMenu({
     <div ref={root} className={cn("relative flex", className)}>
       <button
         type="button"
+        data-slot="corner-menu"
+        data-dock={dock ? "" : undefined}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
         className={linkClassName}
       >
         {label}
+        {docked.length > 0 && (
+          <>
+            {" "}
+            {docked.length}
+            <span className="sr-only"> minimized</span>
+          </>
+        )}
       </button>
       <div
         id={id}
@@ -140,9 +165,52 @@ export function CornerMenu({
         onClickCapture={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOpen(false)
         }}
-        className="absolute top-full right-0 mt-3 min-w-40 rounded-control border border-border bg-background/95 px-5 py-3 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
+        // The same room, about 21px, from the ink to the frame on all four
+        // sides, measured on the drawn glyphs: the brackets join the line
+        // here (no hanging, and no room for the hidden ones), so the panel
+        // is as wide as the widest row as drawn. A bracket stands about 2px
+        // taller than the capitals, so the first or last row gets 2px more
+        // when it holds the current page, and the left side is 2px less for
+        // the room "[" leaves inside its cell.
+        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 pt-1.5 pr-5 pb-1.25 pl-4.5 shadow-window backdrop-blur-md [&_[data-slot=corner-bracket]]:static [&_[data-slot=corner-bracket].invisible]:hidden [&_li]:py-2 [&_li:first-child:has([data-slot=corner-bracket]:not(.invisible))]:pt-2.75 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0 [&:not(:has([aria-label=Minimized]))_li:last-child:has([data-slot=corner-bracket]:not(.invisible))]:pb-2.5"
       >
         <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
+        {docked.length > 0 && (
+          // A hairline, then each docked window by its title, Close before
+          // it so the titles keep the nav's right edge.
+          <ul
+            aria-label="Minimized"
+            className="mt-2 flex flex-col items-end border-t border-border pt-2"
+          >
+            {docked.map((item) => (
+              <li key={item.id} className="flex max-w-full items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    dock?.close(item.id)
+                  }}
+                  // 2px more on the left: "×" leaves less room in its cell
+                  // than "[", so a widest row here keeps the panel's room.
+                  className={cn(linkClassName, "ml-0.5 shrink-0")}
+                >
+                  <span aria-hidden="true">×</span>
+                  <span className="sr-only">Close {item.title}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    dock?.restore(item.id)
+                  }}
+                  className={cn(linkClassName, "min-w-0 truncate")}
+                >
+                  {item.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
