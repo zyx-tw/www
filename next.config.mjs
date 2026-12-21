@@ -13,6 +13,15 @@ const wantsMarkdown = {
   value: ".*text/markdown.*",
 }
 
+// Work (/project) is off in production while it is redesigned; `next dev`
+// keeps it. The same switch as WORK_ENABLED in lib/site.ts.
+const workEnabled =
+  site.workInProduction || process.env.NODE_ENV !== "production"
+
+const pages = site.pages.filter(
+  ({ path }) => workEnabled || path !== "/project"
+)
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // `next dev` behind the preview host www-dev.zyx.tw loads its scripts and
@@ -33,6 +42,9 @@ const nextConfig = {
   // and Works became Project.
   async redirects() {
     return [
+      ...(workEnabled
+        ? []
+        : [{ source: "/project", destination: "/", permanent: false }]),
       { source: "/contact", destination: "/info", permanent: true },
       { source: "/contact.md", destination: "/info.md", permanent: true },
       { source: "/about", destination: "/info", permanent: true },
@@ -106,7 +118,7 @@ const nextConfig = {
     // served by app/md/project/[slug]/route.ts.
     return {
       beforeFiles: [
-        ...site.pages.map(({ path, markdown }) => ({
+        ...pages.map(({ path, markdown }) => ({
           source: path,
           has: [wantsMarkdown],
           destination: markdown,
@@ -160,7 +172,7 @@ const nextConfig = {
     ]
     return [
       ...projectPages,
-      ...site.pages.flatMap(({ path, markdown }) => [
+      ...pages.flatMap(({ path, markdown }) => [
         {
           source: path,
           headers: [
