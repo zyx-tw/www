@@ -10,6 +10,7 @@ import {
   TopCorners,
   useColumnUnderCorners,
 } from "@/components/corners"
+import { useWindowDock } from "@/components/ui/window"
 import { enter } from "@/lib/layout"
 
 import { ALL_PAGES, PAGES, WORK_ENABLED } from "@/lib/site"
@@ -65,6 +66,7 @@ export function SiteHeader({
   const pathname = usePathname()
   const fills = fillsViewport(pathname)
   const under = useColumnUnderCorners(!fills, pathname)
+  const dock = useWindowDock()
 
   return (
     <TopCorners
@@ -78,6 +80,8 @@ export function SiteHeader({
       scrolls={!fills && under}
       // One label needs no MENU to fold behind.
       foldNav={NAV.length > 1}
+      // On a phone a minimized window waits in MENU.
+      dock={dock}
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={

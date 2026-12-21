@@ -84,23 +84,39 @@ export function CornerTip({
 }
 
 /**
+ * Windows parked in MENU on a phone: what `useWindowDock()` from the window
+ * component returns. Corners only read it, so a site without windows needs
+ * no window code.
+ */
+export interface CornerDock {
+  items: { id: string; title: string }[]
+  restore: (id: string) => void
+  close: (id: string) => void
+}
+
+/**
  * The page nav folded behind a MENU link, for a phone without room for it
  * beside the breadcrumb. It opens a panel under the top right corner with the
  * nav's links in a column, and closes on a pick, a tap outside or Escape.
  * The links show no tips there: the open panel already says where each goes.
+ * With `dock` it is also where minimized windows wait: MENU counts them,
+ * `MENU 1`, and lists them under the nav, a pick bringing one back.
  */
 export function CornerMenu({
   label = "Menu",
   linkClassName,
   className,
+  dock,
   children,
 }: {
   label?: string
   /** The corner link style, so MENU looks like the links it hides. */
   linkClassName?: string
   className?: string
+  dock?: CornerDock | null
   children: React.ReactNode
 }) {
+  const docked = dock?.items ?? []
   const [open, setOpen] = React.useState(false)
   const root = React.useRef<HTMLDivElement>(null)
   const id = React.useId()
@@ -125,12 +141,21 @@ export function CornerMenu({
     <div ref={root} className={cn("relative flex", className)}>
       <button
         type="button"
+        data-slot="corner-menu"
+        data-dock={dock ? "" : undefined}
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
         className={linkClassName}
       >
         {label}
+        {docked.length > 0 && (
+          <>
+            {" "}
+            {docked.length}
+            <span className="sr-only"> minimized</span>
+          </>
+        )}
       </button>
       <div
         id={id}
@@ -144,9 +169,43 @@ export function CornerMenu({
         // to the frame on all four sides, about 21px: 20px across, and down
         // each row's 8px, the line's half leading and the face's room above
         // and below its capitals, less the little padding left here.
-        className="absolute top-full right-0 mt-3 w-max rounded-control border border-border bg-background/95 px-5 pt-1.5 pb-1 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
+        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 px-5 pt-1.5 pb-1 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0"
       >
         <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
+        {docked.length > 0 && (
+          // A hairline, then each docked window by its title, Close before
+          // it so the titles keep the nav's right edge.
+          <ul
+            aria-label="Minimized"
+            className="mt-2 flex flex-col items-end border-t border-border pt-2"
+          >
+            {docked.map((item) => (
+              <li key={item.id} className="flex max-w-full items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    dock?.close(item.id)
+                  }}
+                  className={cn(linkClassName, "shrink-0")}
+                >
+                  <span aria-hidden="true">×</span>
+                  <span className="sr-only">Close {item.title}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false)
+                    dock?.restore(item.id)
+                  }}
+                  className={cn(linkClassName, "min-w-0 truncate")}
+                >
+                  {item.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </div>
   )
