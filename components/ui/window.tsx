@@ -162,6 +162,9 @@ function clearTrail(trail: Trail | null) {
   trail.layer.remove()
 }
 
+// A phone window's room from each side of the screen (max-sm:inset-x-4).
+const PHONE_SIDE = 16
+
 // How far the top corners reach down: the band under them where there is
 // one, else the corners' own text and a gap.
 function cornersBottom() {
@@ -176,9 +179,9 @@ function cornersBottom() {
 }
 
 // How far a window may move from where it opened (offset 0) each way and
-// stay inside the viewport, scrollbar gutters included. On a phone it also
-// stays clear of the top corners and, by the same height, of Safari's
-// toolbar at the bottom.
+// stay inside the viewport, scrollbar gutters included. On a phone it keeps
+// its 16px from the sides, and stays clear of the top corners and, by the
+// same height, of Safari's toolbar at the bottom.
 function reach(element: HTMLElement, offset: { x: number; y: number }) {
   const box = element.getBoundingClientRect()
   const viewport = document.documentElement
@@ -186,10 +189,12 @@ function reach(element: HTMLElement, offset: { x: number; y: number }) {
   const top = box.top - offset.y
   const right = viewport.clientWidth - left - box.width
   const bottom = viewport.clientHeight - top - box.height
-  const clear = isWide() ? 0 : cornersBottom()
+  const wide = isWide()
+  const clear = wide ? 0 : cornersBottom()
+  const side = wide ? 0 : PHONE_SIDE
   return {
-    minX: -Math.max(0, left),
-    maxX: Math.max(0, right),
+    minX: -Math.max(0, left - side),
+    maxX: Math.max(0, right - side),
     minY: -Math.max(0, top - clear),
     maxY: Math.max(0, bottom - clear),
   }
