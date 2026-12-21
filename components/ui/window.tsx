@@ -718,7 +718,11 @@ function WindowPopup({
           data-slot="window-title"
           className="min-w-0 flex-1 truncate font-heading font-medium"
         >
-          <span className="min-w-0 truncate">{title}</span>
+          {zyx && typeof title === "string" ? (
+            <CellTitle text={title} />
+          ) : (
+            <span className="min-w-0 truncate">{title}</span>
+          )}
         </WindowPrimitive.Title>
         {link ? (
           <a
@@ -825,6 +829,18 @@ function WindowPopup({
         data-slot="window-body"
         className="min-h-0 flex-1 overflow-auto overscroll-contain px-4 pb-4 in-data-dragging:pointer-events-none"
       >
+        {/* A phone has no room for the link in the title bar: it leads the body. */}
+        {zyx && link ? (
+          <a
+            data-slot="window-link-inline"
+            href={link.href}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {link.label}
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        ) : null}
         {children}
       </div>
       {/* Muted, not the border token, so the edge shows on a dark page too. */}
@@ -832,6 +848,47 @@ function WindowPopup({
         <FrameEdges className="text-muted-foreground/40" />
       )}
     </WindowPrimitive.Popup>
+  )
+}
+
+// A title cut to whole cells of the monospaced face, ellipsis last, with no
+// space before it: CSS text-overflow keeps the width of a space it drops, so
+// a closing bracket after it would stand one cell off. Screen readers get the
+// whole title.
+function CellTitle({ text }: { text: string }) {
+  const ref = React.useRef<HTMLSpanElement>(null)
+  const [shown, setShown] = React.useState(text)
+  React.useLayoutEffect(() => {
+    const title = ref.current?.parentElement
+    if (!title) return
+    const fit = () => {
+      const style = getComputedStyle(title)
+      const canvas = document.createElement("canvas").getContext("2d")
+      if (!canvas) return
+      canvas.font = `${style.getPropertyValue("font-size")} ${style.fontFamily}`
+      const cell = canvas.measureText("0").width
+      const brackets = ["::before", "::after"].filter(
+        (part) => getComputedStyle(title, part).content !== "none"
+      ).length
+      const cells = Math.floor(title.clientWidth / cell + 0.01) - brackets
+      setShown(
+        text.length <= cells
+          ? text
+          : `${text.slice(0, Math.max(0, cells - 1)).trimEnd()}…`
+      )
+    }
+    fit()
+    const observer = new ResizeObserver(fit)
+    observer.observe(title)
+    return () => observer.disconnect()
+  }, [text])
+  return (
+    <>
+      <span ref={ref} aria-hidden="true" className="whitespace-pre">
+        {shown}
+      </span>
+      <span className="sr-only">{text}</span>
+    </>
   )
 }
 

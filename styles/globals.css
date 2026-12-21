@@ -1086,10 +1086,11 @@ html[data-screensaver] {
 /* Three takes on a window in the zyx.tw language (zyx-tw/ui#124): a
    hairline frame, the title as an uppercase corner label at the top left,
    the controls as words at the top right, no title bar fill. "band" adds a
-   blurred see-through title band the body scrolls under, like the site
-   header; "bracket" brackets the front window's title, like the nav's
-   current page, and shows the controls on hover, always on touch. The
-   room from the ink to the frame is 16px on every side. */
+   blurred title band the body scrolls under, like the site header;
+   "bracket" brackets the front window's title, like the nav's current page,
+   and shows the controls on hover, always on touch. The room from the ink to
+   the frame is 16px on every side. A phone keeps one row: the title, cut
+   short, and the controls; a source link moves to the body's first line. */
 :is([data-skin="line"], [data-skin="band"], [data-skin="bracket"]) {
   &[data-slot="window-content"] {
     border: 1px solid
@@ -1100,10 +1101,11 @@ html[data-screensaver] {
   }
   & [data-slot="window-bar"] {
     gap: 1.25rem;
-    padding: 0.625rem 1rem 0.375rem;
+    padding: 0.625rem 1rem 0.25rem;
   }
   & [data-slot="window-title"],
   & [data-slot="window-link"],
+  & [data-slot="window-link-inline"],
   & [data-slot="window-button"] {
     font-family: inherit;
     font-weight: 400;
@@ -1120,6 +1122,13 @@ html[data-screensaver] {
     position: relative;
     padding: 0;
   }
+  & [data-slot="window-link-inline"] {
+    position: relative;
+    display: none;
+    width: fit-content;
+    margin-bottom: 0.75rem;
+    color: var(--muted-foreground);
+  }
   & [data-slot="window-button"] {
     position: relative;
     flex-shrink: 0;
@@ -1127,7 +1136,12 @@ html[data-screensaver] {
     outline-offset: 4px;
     transition: color 150ms;
   }
-  & [data-slot="window-button"]:hover,
+  &
+    :is(
+      [data-slot="window-button"],
+      [data-slot="window-link"],
+      [data-slot="window-link-inline"]
+    ):hover,
   & [data-slot="window-button"][aria-pressed="true"] {
     color: var(--foreground);
   }
@@ -1135,8 +1149,12 @@ html[data-screensaver] {
     outline: 2px solid;
   }
   /* Each control is a 44px square to touch, centered on its word. */
-  & [data-slot="window-button"]::after,
-  & [data-slot="window-link"]::after {
+  &
+    :is(
+      [data-slot="window-button"],
+      [data-slot="window-link"],
+      [data-slot="window-link-inline"]
+    )::after {
     content: "";
     position: absolute;
     top: 50%;
@@ -1145,8 +1163,10 @@ html[data-screensaver] {
     height: 2.75rem;
     translate: -50% -50%;
   }
+  /* The first line's ink sits as far under the title's as the title's
+     sits under the frame. */
   & [data-slot="window-body"] {
-    padding: 0.625rem 1rem 1rem;
+    padding: 0 1rem 1rem;
   }
   &[data-shaded] [data-slot="window-body"] {
     display: none;
@@ -1155,26 +1175,24 @@ html[data-screensaver] {
   &[data-window-kind="paper"] [data-slot="window-body"] > article > div {
     padding: 0;
   }
-  /* A phone puts the title on its own line, the controls on the next. */
   @media (width < 40rem) {
-    & [data-slot="window-bar"] {
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      row-gap: 0.5rem;
+    & [data-slot="window-link"] {
+      display: none;
     }
-    & [data-slot="window-title"] {
-      flex-basis: 100%;
+    & [data-slot="window-link-inline"] {
+      display: block;
     }
   }
 }
 
-/* B: the title band floats over the body, blurred and see-through. */
+/* B: the title band floats over the body: the page color, blurred, with a
+   hairline under it, so the text under it cannot be read. */
 [data-skin="band"] {
   & [data-slot="window-bar"] {
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
-    padding-bottom: 0.875rem;
+    padding-bottom: 0.625rem;
     border-radius: var(--radius-window) var(--radius-window) 0 0;
   }
   & [data-slot="window-bar"]::before {
@@ -1182,35 +1200,35 @@ html[data-screensaver] {
     position: absolute;
     inset: 0;
     z-index: -1;
+    border-bottom: 1px solid
+      color-mix(in oklab, var(--muted-foreground) 40%, transparent);
     border-radius: inherit;
-    background: color-mix(in oklab, var(--background) 70%, transparent);
-    backdrop-filter: blur(12px);
-    mask-image: linear-gradient(#000 70%, transparent);
+    background: color-mix(in oklab, var(--background) 80%, transparent);
+    backdrop-filter: blur(16px);
   }
   &[data-maximized] [data-slot="window-bar"] {
     border-radius: 0;
   }
   & [data-slot="window-body"] {
-    padding-top: 3.25rem;
-    @media (width < 40rem) {
-      padding-top: 5.375rem;
-    }
+    padding-top: 3.5rem;
   }
   &[data-shaded] {
-    min-height: 3.25rem;
+    min-height: 2.875rem;
   }
 }
 
 /* C: the front window's title in brackets; the controls on hover. */
 [data-skin="bracket"] {
-  /* The brackets sit outside the text that truncates, so both show. */
   & [data-slot="window-title"] {
     display: flex;
-    flex: 0 1 auto;
-    margin-right: auto;
-    @media (width < 40rem) {
-      flex-basis: 100%;
-    }
+  }
+  /* A bracket stands 2px above the capitals and starts 2px inside its cell:
+     the front window's title moves by that much to keep 16px from the frame. */
+  &:not([data-back]) [data-slot="window-bar"] {
+    padding-top: 0.75rem;
+  }
+  &:not([data-back]) [data-slot="window-title"] {
+    margin-left: -0.125rem;
   }
   &:not([data-back]) [data-slot="window-title"]::before {
     content: "[";
