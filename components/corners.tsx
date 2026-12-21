@@ -196,17 +196,25 @@ export function TopCorners({
   className?: string
 }) {
   return (
-    /* The band is solid, never a fade: Safari tints its status bar from a
-       fixed layer at the top edge, and a fade leaves a seam under it. It
-       is the gutter, a 24px line and the gutter again (64px on a phone,
-       88px from lg up), past the TV bezel when there is one. */
+    /* The band is the gutter, a 24px line and the gutter again (64px on a
+       phone, 88px from lg up), past the TV bezel when there is one. */
     <header
       data-slot="corner-band"
       data-screensaver-hide
-      className={cn(
-        scrolls && "fixed inset-x-0 top-0 z-50 h-corner-band bg-background"
-      )}
+      className={cn(scrolls && "fixed inset-x-0 top-0 z-50 h-corner-band")}
     >
+      {/* Frosted glass, as on ui.winlab.tw: the page color behind the corner
+          text, then a fade with a 12px blur over the last fifth, so the page
+          melts into it. The top edge stays solid: Safari tints its status
+          bar from a fixed layer there, and a clear one leaves a seam. It is
+          a layer of its own, so the mask and the blur leave the MENU panel
+          that hangs below the band alone. */}
+      {scrolls && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-background mask-b-from-80% backdrop-blur-md"
+        />
+      )}
       {/* With a trail the corner ends 288px from the right edge, clear of a
           four-item nav, so a long name truncates instead of running into it.
           A phone has no room for both: there the nav marks the page, or,
