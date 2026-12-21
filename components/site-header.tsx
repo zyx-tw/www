@@ -10,7 +10,6 @@ import {
   TopCorners,
   useColumnUnderCorners,
 } from "@/components/corners"
-import { useWindowDock } from "@/components/ui/window"
 import { enter } from "@/lib/layout"
 
 import { ALL_PAGES, PAGES, WORK_ENABLED } from "@/lib/site"
@@ -46,16 +45,11 @@ function trailOf(pathname: string, names: Record<string, string>) {
 }
 
 /**
- * The home, Work and the map's chart (/map, /map/<system>) fill the viewport
+ * The home and the map's chart (/map, /map/<system>) fill the viewport
  * and do not scroll; every other page does.
  */
 export function fillsViewport(pathname: string) {
-  return (
-    pathname === "/" ||
-    pathname === "/project" ||
-    pathname.startsWith("/dev/") ||
-    /^\/map(\/[^/]+)?$/.test(pathname)
-  )
+  return pathname === "/" || /^\/map(\/[^/]+)?$/.test(pathname)
 }
 
 export function SiteHeader({
@@ -67,7 +61,6 @@ export function SiteHeader({
   const pathname = usePathname()
   const fills = fillsViewport(pathname)
   const under = useColumnUnderCorners(!fills, pathname)
-  const dock = useWindowDock()
 
   return (
     <TopCorners
@@ -81,8 +74,6 @@ export function SiteHeader({
       scrolls={!fills && under}
       // One label needs no MENU to fold behind.
       foldNav={NAV.length > 1}
-      // On a phone a minimized window waits in MENU.
-      dock={dock}
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={

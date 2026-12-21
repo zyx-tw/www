@@ -88,3 +88,26 @@ export function paperWindow(paper: {
     link: { label: "IEEE Xplore", href },
   }
 }
+
+/**
+ * A project on Work: its real screens when it has them, else its object,
+ * then what it is for and a link to its page; Visit opens its site.
+ */
+export function projectWindow(project: {
+  slug: string
+  name: string
+  purpose: string
+  href?: string
+  screens?: { src: string; alt: string }[]
+}): WindowDescriptor {
+  return {
+    kind: "project",
+    title: project.name,
+    props: {
+      slug: project.slug,
+      purpose: project.purpose,
+      screens: project.screens,
+    },
+    ...(project.href && { link: { label: "Visit", href: project.href } }),
+  }
+}
