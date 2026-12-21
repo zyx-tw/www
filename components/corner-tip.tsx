@@ -165,11 +165,14 @@ export function CornerMenu({
         onClickCapture={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOpen(false)
         }}
-        // As wide as its longest link, with the same room from the letters
-        // to the frame on all four sides, about 21px: 20px across, and down
-        // each row's 8px, the line's half leading and the face's room above
-        // and below its capitals, less the little padding left here.
-        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 pt-1.5 pr-5 pb-1.25 pl-4.5 shadow-window backdrop-blur-md [&_li]:py-2 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0 [&_[data-slot=corner-bracket]]:static [&_[data-slot=corner-bracket].invisible]:hidden [&_li:first-child:has([data-slot=corner-bracket]:not(.invisible))]:pt-2.75 [&:not(:has([aria-label=Minimized]))_li:last-child:has([data-slot=corner-bracket]:not(.invisible))]:pb-2.5"
+        // The same room, about 21px, from the ink to the frame on all four
+        // sides, measured on the drawn glyphs: the brackets join the line
+        // here (no hanging, and no room for the hidden ones), so the panel
+        // is as wide as the widest row as drawn. A bracket stands about 2px
+        // taller than the capitals, so the first or last row gets 2px more
+        // when it holds the current page, and the left side is 2px less for
+        // the room "[" leaves inside its cell.
+        className="absolute top-full right-0 mt-3 w-max max-w-2xs rounded-control border border-border bg-background/95 pt-1.5 pr-5 pb-1.25 pl-4.5 shadow-window backdrop-blur-md [&_[data-slot=corner-bracket]]:static [&_[data-slot=corner-bracket].invisible]:hidden [&_li]:py-2 [&_li:first-child:has([data-slot=corner-bracket]:not(.invisible))]:pt-2.75 [&_ul]:flex-col [&_ul]:items-end [&_ul]:gap-0 [&:not(:has([aria-label=Minimized]))_li:last-child:has([data-slot=corner-bracket]:not(.invisible))]:pb-2.5"
       >
         <FoldedContext.Provider value={true}>{children}</FoldedContext.Provider>
         {docked.length > 0 && (
@@ -187,6 +190,8 @@ export function CornerMenu({
                     setOpen(false)
                     dock?.close(item.id)
                   }}
+                  // 2px more on the left: "×" leaves less room in its cell
+                  // than "[", so a widest row here keeps the panel's room.
                   className={cn(linkClassName, "ml-0.5 shrink-0")}
                 >
                   <span aria-hidden="true">×</span>
