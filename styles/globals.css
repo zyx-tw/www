@@ -928,8 +928,8 @@ html[data-screensaver] {
   outline-offset: 1px;
 }
 /* On a touch screen the gel buttons always show their marks. On a phone
-   they sit 20px apart, each a 33 by 41px target, and the title moves over
-   to stay centred. */
+   they sit 20px apart, each a 33 by 41px target, and the title centres in
+   the room left beside them, which is too short to balance them. */
 @media (hover: none) {
   [data-skin="aqua"] [data-slot="window-button"] {
     color: rgb(0 0 0 / 55%);
@@ -940,7 +940,7 @@ html[data-screensaver] {
     gap: 20px;
   }
   [data-skin="aqua"] [data-slot="window-title"] {
-    margin-right: 95px;
+    margin-right: 0;
   }
   [data-skin="aqua"] [data-slot="window-button"]::after {
     content: "";
