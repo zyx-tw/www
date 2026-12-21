@@ -2,6 +2,8 @@
 
 import { lazy } from "react"
 
+import { cn } from "@/lib/utils"
+
 import {
   ImageViewer,
   WebViewer,
@@ -49,7 +51,9 @@ export function OpenWindow({
   return (
     <button
       type="button"
-      className={className}
+      // A button centers its lines; this one runs as text, so a title that
+      // wraps on a phone keeps to the start like the lines around it.
+      className={cn("text-start", className)}
       aria-haspopup="dialog"
       onClick={(event) => windows.open(open, event.currentTarget)}
     >
