@@ -13,14 +13,12 @@ const wantsMarkdown = {
   value: ".*text/markdown.*",
 }
 
-// Work (/project) is off in production while it is redesigned; `next dev`
+// Work (/work) is off in production while it is redesigned; `next dev`
 // keeps it. The same switch as WORK_ENABLED in lib/site.ts.
 const workEnabled =
   site.workInProduction || process.env.NODE_ENV !== "production"
 
-const pages = site.pages.filter(
-  ({ path }) => workEnabled || path !== "/project"
-)
+const pages = site.pages.filter(({ path }) => workEnabled || path !== "/work")
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -44,15 +42,15 @@ const nextConfig = {
     return [
       ...(workEnabled
         ? []
-        : [{ source: "/project", destination: "/", permanent: false }]),
+        : [{ source: "/work", destination: "/", permanent: false }]),
       { source: "/contact", destination: "/info", permanent: true },
       { source: "/contact.md", destination: "/info.md", permanent: true },
       { source: "/about", destination: "/info", permanent: true },
       { source: "/about.md", destination: "/info.md", permanent: true },
-      { source: "/made", destination: "/project", permanent: true },
-      { source: "/made.md", destination: "/project.md", permanent: true },
-      { source: "/made/:path*", destination: "/project", permanent: true },
-      { source: "/works", destination: "/project", permanent: true },
+      { source: "/made", destination: "/work", permanent: true },
+      { source: "/made.md", destination: "/work.md", permanent: true },
+      { source: "/made/:path*", destination: "/work", permanent: true },
+      { source: "/works", destination: "/work", permanent: true },
       ...["ui", "link", "time", "good"].flatMap((slug) => [
         { source: `/project/${slug}`, destination: "/site", permanent: true },
         {
@@ -61,10 +59,24 @@ const nextConfig = {
           permanent: true,
         },
       ]),
-      { source: "/works.md", destination: "/project.md", permanent: true },
+      { source: "/works.md", destination: "/work.md", permanent: true },
       {
         source: "/works/:slug",
-        destination: "/project/:slug",
+        destination: "/work/:slug",
+        permanent: true,
+      },
+      // Project became Work on 2026-12-21: one word for the nav, the path
+      // and the title. The four retired sites above keep their own redirects.
+      { source: "/project", destination: "/work", permanent: true },
+      { source: "/project.md", destination: "/work.md", permanent: true },
+      {
+        source: "/project/:slug\\.md",
+        destination: "/work/:slug.md",
+        permanent: true,
+      },
+      {
+        source: "/project/:slug",
+        destination: "/work/:slug",
         permanent: true,
       },
       // Four notes on the map joined the notes that cover them (2026-11-16).
@@ -114,8 +126,8 @@ const nextConfig = {
   // asked for as Markdown is served its twin, and a Markdown request for a
   // path that does not exist gets the Markdown 404.
   async rewrites() {
-    // Each project's page, /project/<slug>, has its twin at /project/<slug>.md,
-    // served by app/md/project/[slug]/route.ts.
+    // Each project's page, /work/<slug>, has its twin at /work/<slug>.md,
+    // served by app/md/work/[slug]/route.ts.
     return {
       beforeFiles: [
         ...pages.map(({ path, markdown }) => ({
@@ -123,7 +135,7 @@ const nextConfig = {
           has: [wantsMarkdown],
           destination: markdown,
         })),
-        { source: "/project/:slug\\.md", destination: "/md/project/:slug" },
+        { source: "/work/:slug\\.md", destination: "/md/work/:slug" },
         // Each note, /map/<system>/<slug>, has its twin the same way.
         {
           source: "/map/:system/:slug\\.md",
@@ -135,9 +147,9 @@ const nextConfig = {
           destination: "/md/map/:system/:slug",
         },
         {
-          source: "/project/:slug",
+          source: "/work/:slug",
           has: [wantsMarkdown],
-          destination: "/md/project/:slug",
+          destination: "/md/work/:slug",
         },
       ],
       afterFiles: [],
@@ -151,21 +163,21 @@ const nextConfig = {
   async headers() {
     const projectPages = [
       {
-        source: "/project/:slug",
+        source: "/work/:slug",
         headers: [
           { key: "Vary", value: "Accept" },
           {
             key: "Link",
-            value: `<${site.url}/llms.txt>; rel="describedby", <${site.url}/project/:slug.md>; rel="alternate"; type="text/markdown"`,
+            value: `<${site.url}/llms.txt>; rel="describedby", <${site.url}/work/:slug.md>; rel="alternate"; type="text/markdown"`,
           },
         ],
       },
       {
-        source: "/project/:slug\\.md",
+        source: "/work/:slug\\.md",
         headers: [
           {
             key: "Link",
-            value: `<${site.url}/project/:slug>; rel="canonical"`,
+            value: `<${site.url}/work/:slug>; rel="canonical"`,
           },
         ],
       },
