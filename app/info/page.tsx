@@ -160,7 +160,7 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
       <span className="w-32 shrink-0 text-body leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
         {when}
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
+      <div className="flex min-w-0 flex-1 flex-col gap-x-5 lg:flex-row lg:justify-between">
         <span className="text-pretty">
           <Opens text={unbroken(what)} windows={windows ?? paper(entry)} />
           {note && (
@@ -187,9 +187,9 @@ function Row({ entry, className }: { entry: Entry; className?: string }) {
             </span>
           )}
         </span>
-        {/* At most 16rem wide from sm, so a long name wraps in its own
-            column instead of squeezing the one beside it. */}
-        <span className="shrink-0 text-pretty text-muted-foreground sm:max-w-64 sm:text-right">
+        {/* Under the entry until lg; from there at most 16rem wide, so a long
+            name wraps in its own column instead of squeezing the other. */}
+        <span className="shrink-0 text-pretty text-muted-foreground lg:max-w-64 lg:text-right">
           <Value text={where} href={href} />
         </span>
       </div>
@@ -294,7 +294,7 @@ export default async function InfoPage() {
               <details
                 className={cn("mt-(--row)", enterRow(first + entries.length))}
               >
-                <summary className="relative ml-33 w-fit cursor-pointer list-none terminal-link text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-2 [&::-webkit-details-marker]:hidden">
+                <summary className="relative w-fit cursor-pointer list-none terminal-link text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-2 sm:ml-37 [&::-webkit-details-marker]:hidden">
                   {more.length} more
                 </summary>
                 <ol className="mt-(--row) flex flex-col gap-y-(--row)">
