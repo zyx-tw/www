@@ -107,18 +107,27 @@ const PALETTES: Record<string, Palette> = {
 /** How many sets there are; a place on the loop runs from 0 to this. */
 export const SETS = Object.keys(PALETTES).length
 
-/** Seconds from one set to the next. */
-export const DRIFT = { slow: 600, mid: 240, fast: 90 }
-export type Drift = keyof typeof DRIFT
+/** Seconds from one set to the next: 3 minutes for the loop. */
+const PACE = 30
 
 /**
  * Where the loop is, by the clock alone: a reload, another page and another
  * tab all show the same colours. It lingers a little at each set.
  */
-export function placeAt(ms: number, drift: Drift) {
-  const at = (ms / 1000 / DRIFT[drift]) % SETS
+export function placeAt(ms: number) {
+  const at = (ms / 1000 / PACE) % SETS
   const turn = 2 * Math.PI
-  return at - (0.6 * Math.sin(at * turn)) / turn
+  return at - (0.4 * Math.sin(at * turn)) / turn
+}
+
+/** The grain of the film, which lies over the picture and never over text. */
+export const GRAIN = {
+  /** A clump's width against 2 CSS pixels; a phone is held nearer. */
+  size: { screen: 2, phone: 1.5 },
+  /** How far it moves a mid tone, in steps of 255. */
+  strength: 14,
+  /** New grain this many times a second, as film. */
+  fps: 12,
 }
 
 type Oklch = { l: number; c: number; h: number }

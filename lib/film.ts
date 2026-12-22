@@ -1,4 +1,4 @@
-import { paletteAt, placeAt, type Drift, type Palette } from "@/lib/film-colors"
+import { GRAIN, paletteAt, placeAt, type Palette } from "@/lib/film-colors"
 import { starMesh } from "@/lib/film-star"
 import { cellSize } from "@/lib/glyph-grid"
 
@@ -13,11 +13,9 @@ import { cellSize } from "@/lib/glyph-grid"
 /** Where the page sees the star from. */
 export type View = "home" | "work" | "info" | "project" | "other"
 
-/** A character cell and a clump of grain, against the site's own cell. */
+/** A character cell, against the site's own. */
 const COARSE = 2
 
-/** Frames of grain per second, as film. */
-const GRAIN_FPS = 12
 /** Frames of the picture per second, while nothing is dragged. */
 const FPS = 24
 const RAMP = " .:-=+*#%@"
@@ -317,7 +315,6 @@ export class Film {
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    private drift: Drift,
     private family: string
   ) {
     const gl = canvas.getContext("webgl2", {
@@ -372,7 +369,7 @@ export class Film {
     this.motion = motion
     this.pinned = motion
       ? null
-      : (this.pinned ?? Math.round(placeAt(Date.now(), this.drift)))
+      : (this.pinned ?? Math.round(placeAt(Date.now())))
     this.start()
   }
 
@@ -478,7 +475,7 @@ export class Film {
     if (!this.width) return
     const want = this.want()
     const moving = !this.shot || far(this.shot, want) || this.shown < 1
-    const frame = Math.floor((now / 1000) * GRAIN_FPS)
+    const frame = Math.floor((now / 1000) * GRAIN.fps)
     // The star sways at film rate too, and follows a hand at the screen's.
     const [away, down] = this.carried?.() ?? [0, 0]
     const held =
@@ -545,7 +542,7 @@ export class Film {
       (0.5 + shot.x) * width + this.offset[0],
       (0.5 + shot.y) * height + this.offset[1],
     ] as const
-    this.palette = paletteAt(this.pinned ?? placeAt(Date.now(), this.drift))
+    this.palette = paletteAt(this.pinned ?? placeAt(Date.now()))
     const size = (Math.min(width, height) * shot.size) / 2
     const sway = this.motion ? 1 : 0
     const turn = times(
@@ -633,13 +630,11 @@ export class Film {
     const shown = this.shown
     gl.uniform1f(u("uIn"), shown * shown * (3 - 2 * shown))
     gl.uniform2f(u("uShift"), ...this.shift)
-    gl.uniform1f(u("uGrainScale"), 14)
-    // A phone is held nearer and its pixels are finer.
-    gl.uniform1f(u("uGrainSize"), (width < 640 ? 0.75 : 1) * COARSE)
-    gl.uniform1f(u("uHome"), this.home)
-    this.paint(u)
-    const { fill } = this.palette
-    gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
+    gl.uniform1f(u("uGrainScale"), GRAIN.strength)
+    gl.uniform1f(
+      u("uGrainSize"),
+      width < 640 ? GRAIN.size.phone : GRAIN.size.screen
+    )
     gl.uniform1f(u("uFlat"), this.flat)
     // The column's three widths (lib/layout.ts); a phone's fills the screen,
     // and its shots are dimmer already.
