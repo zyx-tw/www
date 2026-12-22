@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.1.0](https://github.com/zyx-tw/www/compare/v0.0.1...v0.1.0) (2026-12-22)
+
+
+### Features
+
+* black theme with wider page padding ([#280](https://github.com/zyx-tw/www/issues/280)) ([f96df5f](https://github.com/zyx-tw/www/commit/f96df5fcd98592ef91d08f11895125932904d3a2)), closes [#279](https://github.com/zyx-tw/www/issues/279)
+* **home:** the logo, the mark and ls, on one frame ([#271](https://github.com/zyx-tw/www/issues/271)) ([bece023](https://github.com/zyx-tw/www/commit/bece023ba5e1216d77371882dcfac1757db6995c)), closes [#265](https://github.com/zyx-tw/www/issues/265)
+* **info:** a leaner About page ([#274](https://github.com/zyx-tw/www/issues/274)) ([aa3cf10](https://github.com/zyx-tw/www/commit/aa3cf108c191d7f4b92dca820aed2aa79f2f1a32))
+* lead with who Loki is, and rename the nav to Work, Writing and About ([#266](https://github.com/zyx-tw/www/issues/266)) ([154944e](https://github.com/zyx-tw/www/commit/154944ed72afb39f6a4109207b06581184f2c96f))
+* phone MENU panel, frosted band and small windows that minimize into MENU ([#293](https://github.com/zyx-tw/www/issues/293)) ([98335a2](https://github.com/zyx-tw/www/commit/98335a2fbf4889a594343d1b1fab1b5d80325a97))
+* **work:** take the Work page off production behind one switch ([#291](https://github.com/zyx-tw/www/issues/291)) ([ec6f2ec](https://github.com/zyx-tw/www/commit/ec6f2ecb933bb366cdf27f87a3065d98704cd474))
+* **work:** the Work page as a grouped index, back in the nav ([#292](https://github.com/zyx-tw/www/issues/292)) ([8370d1b](https://github.com/zyx-tw/www/commit/8370d1b33a5cfb86d82be406b0fbaf2c81c5e10d))
+* **www:** a star lit as on film, its colours drifting behind every page ([#294](https://github.com/zyx-tw/www/issues/294)) ([#297](https://github.com/zyx-tw/www/issues/297)) ([f247829](https://github.com/zyx-tw/www/commit/f2478294462f99a4db20eadc4be45ec9c4c0a94b))
+* zyx.tw windows batch 2, Aqua skin, board model and screensaver ([#287](https://github.com/zyx-tw/www/issues/287)) ([a45df35](https://github.com/zyx-tw/www/commit/a45df35ef88102520bde20fd9dd0f7fc929f2498))
+
+
+### Bug fixes
+
+* **corners:** fill Safari's bars behind the edge fade on iPhone ([#272](https://github.com/zyx-tw/www/issues/272)) ([870d029](https://github.com/zyx-tw/www/commit/870d0295322f105a21789f7fe0d1ed50ffd73a81))
+* **deps:** upgrade next to 16.5.3 ([#282](https://github.com/zyx-tw/www/issues/282)) ([e36d756](https://github.com/zyx-tw/www/commit/e36d7565b80af567b7420256174bc3d3ac428528))
+* drop the fixed footer and let the header scroll away ([#273](https://github.com/zyx-tw/www/issues/273)) ([17eee57](https://github.com/zyx-tw/www/commit/17eee57ed2748add9d274be0bb515e3c497fb2fc))
+* **film:** keep the grain from running away and covering the text ([#298](https://github.com/zyx-tw/www/issues/298)) ([c2127b0](https://github.com/zyx-tw/www/commit/c2127b01e60972c493b3114204fe1cd953c44e86)), closes [#295](https://github.com/zyx-tw/www/issues/295)
+* **home:** scroll on short screens, and drop Carrel's unrecorded 29 seconds ([#268](https://github.com/zyx-tw/www/issues/268)) ([51e65b4](https://github.com/zyx-tw/www/commit/51e65b421209dc8993e95b91ba4357da2314be37))
+* **home:** take the lead and proof lines off the screen again ([#270](https://github.com/zyx-tw/www/issues/270)) ([5b9b0c4](https://github.com/zyx-tw/www/commit/5b9b0c4e0a20324da80582870860bccd3391017c)), closes [#265](https://github.com/zyx-tw/www/issues/265)
+* pin the header and footer, and ship the Info, Work and Carrel updates ([#283](https://github.com/zyx-tw/www/issues/283)) ([b60f459](https://github.com/zyx-tw/www/commit/b60f45962567190ac979e7005ee7b3a7c240248a))
+* **projects:** drop Carrel's code link, its source repository goes private ([#275](https://github.com/zyx-tw/www/issues/275)) ([9dce329](https://github.com/zyx-tw/www/commit/9dce3297bb7070b204ca72313ff1df5f19e6d397))
+* **windows:** keep a wrapped window link aligned to the start ([#290](https://github.com/zyx-tw/www/issues/290)) ([286e59d](https://github.com/zyx-tw/www/commit/286e59d68b8d36df243e0a12bb9c7b8fe6b076dd))
+
 ## [0.0.1](https://github.com/zyx-tw/www/compare/v0.0.1...v0.0.1) (2026-12-10)
 
 
