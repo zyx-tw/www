@@ -81,9 +81,11 @@ export function SiteHeader({
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={
+        // The last label ends on the gutter line, with the copyright below;
+        // its closing bracket hangs past it.
         <nav aria-label="Main">
           <ul className="flex gap-7">
-            {NAV.map(({ path, label, tip }, index) => {
+            {NAV.map(({ path, label, tip }) => {
               const current =
                 pathname === path || pathname.startsWith(`${path}/`)
               return (
@@ -97,18 +99,6 @@ export function SiteHeader({
                       <CornerLabel current={current}>{label}</CornerLabel>
                     </Link>
                   </CornerTip>
-                  {/* The last label's closing bracket hangs past its text:
-                      this keeps its room, so the bracket ends on the gutter
-                      line with the copyright below and no label moves when
-                      the page changes. The folded menu has no need of it. */}
-                  {index === NAV.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="invisible max-sm:hidden"
-                    >
-                      ]
-                    </span>
-                  )}
                 </li>
               )
             })}

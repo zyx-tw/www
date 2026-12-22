@@ -8,7 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { fontVariables } from "@/lib/fonts"
 
 import { SiteJsonLd } from "@/components/json-ld"
-import { HomeMark } from "@/components/home-mark"
+import { FilmLayer } from "@/components/film-layer"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
 import { MapSky } from "@/components/map-sky"
@@ -72,15 +72,9 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      // A stable gutter keeps the centered column from moving when a page
-      // gains or loses its scrollbar. One edge only, so the left corners stay
-      // one gutter from the window's edge on every page. `dark`: the site is
-      // black (app/globals.css).
-      className={cn(
-        "dark [scrollbar-gutter:stable] antialiased",
-        fontVariables,
-        "font-sans"
-      )}
+      // `dark`: the site is black (app/globals.css, which also hides the
+      // scrollbar).
+      className={cn("dark antialiased", fontVariables, "font-sans")}
     >
       {/* Body text is 16px at every width, phones included. Pages fill the
           viewport so the footer sits low. */}
@@ -90,7 +84,7 @@ export default async function RootLayout({
           <MotionProvider>
             <TvStatic />
             <MapSky />
-            <HomeMark />
+            <FilmLayer />
             <SiteWindows>
               <SiteHeader projectNames={PROJECT_NAMES} />
               {children}
