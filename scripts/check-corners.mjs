@@ -22,6 +22,7 @@ const SIZES = [
   [1024, 768],
   [1440, 900],
   [1920, 1080],
+  [2560, 1440],
 ]
 /** CSS pixels two edges may differ by: rounding, nothing an eye can see. */
 const SLACK = 0.6

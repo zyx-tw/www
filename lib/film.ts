@@ -1,4 +1,10 @@
-import { GRAIN, paletteAt, placeAt, type Palette } from "@/lib/film-colors"
+import {
+  GRAIN,
+  paletteAt,
+  placeAt,
+  SETS,
+  type Palette,
+} from "@/lib/film-colors"
 import { starMesh } from "@/lib/film-star"
 import { cellSize } from "@/lib/glyph-grid"
 
@@ -12,6 +18,12 @@ import { cellSize } from "@/lib/glyph-grid"
 
 /** Where the page sees the star from. */
 export type View = "home" | "work" | "info" | "project" | "other"
+
+/**
+ * How it moves: on; held where it is, as the visitor paused it; or none, on a
+ * still made for reduced motion.
+ */
+export type Motion = "on" | "held" | "none"
 
 /** A character cell, against the site's own. */
 const COARSE = 2
@@ -250,9 +262,11 @@ void main() {
 
   if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, home); }
   // However the star turns, the light behind text stays under a ceiling that
-  // keeps the dimmest text above 4.5:1.
-  float lum = max(dot(page, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-  if (uFlat == 0.0) page *= mix(1.0, 0.16 * (1.0 - exp(-lum / 0.16)) / lum, text);
+  // keeps the dimmest text above 7:1 (scripts/check-contrast.mjs).
+  // Measured as contrast is, in linear light, so no hue slips past it.
+  float lum = max(dot(pow(page, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+  float most = 0.009 * (1.0 - exp(-lum / 0.009));
+  if (uFlat == 0.0) page *= mix(1.0, pow(most / lum, 1.0 / 2.2), text);
   float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
   float n = (texture(uGrain, p / (TILE * uGrainSize) + uShift).r - 0.5) * 6.375;
   float grain = n * uGrainScale * strength * mix(0.7, 1.0, home) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
@@ -303,6 +317,10 @@ export class Film {
   /** The speed of each part of the shot, and of `home`. */
   private speed = { x: 0, y: 0, size: 0, light: 0, home: 0 }
   private motion = true
+  /** 1 while the star may stand turned, 0 for the still. */
+  private sway = 1
+  /** How far the colours are behind the clock, after a pause. */
+  private behind = 0
   private raf = 0
   private last = 0
   private time = 0
@@ -375,13 +393,32 @@ export class Film {
     this.start()
   }
 
-  /** Without motion the colours stay on the set nearest to now. */
-  setMotion(motion: boolean) {
-    this.motion = motion
-    this.pinned = motion
-      ? null
-      : (this.pinned ?? Math.round(placeAt(Date.now())))
+  /**
+   * Without motion the colours stay on the set nearest to now. Held, the
+   * picture stops as it is, and goes on from there.
+   */
+  setMotion(motion: Motion) {
+    this.motion = motion === "on"
+    if (motion === "none") {
+      this.sway = 0
+      this.pinned ??= Math.round(placeAt(Date.now()))
+    } else {
+      this.sway = 1
+      const now = this.place()
+      if (motion === "held") this.pinned = now
+      else if (this.pinned !== null) {
+        // The clock went on without it: catch up the shorter way round.
+        const gap = now - placeAt(Date.now())
+        this.behind = gap - SETS * Math.round(gap / SETS)
+        this.pinned = null
+      }
+    }
     this.start()
+  }
+
+  /** Where the colours are on their loop. */
+  private place() {
+    return this.pinned ?? placeAt(Date.now()) + this.behind
   }
 
   resize() {
@@ -538,7 +575,10 @@ export class Film {
       this.text = 1 - home
     }
     this.shown = this.motion ? Math.min(1, this.shown + gone / 0.9) : 1
-    if (this.motion) this.time += dt
+    if (this.motion) {
+      this.time += dt
+      this.behind *= Math.exp(-0.7 * dt)
+    }
     const rate = Math.hypot(...this.spin)
     if (!this.drag) {
       if (rate > 1e-4)
@@ -577,9 +617,9 @@ export class Film {
       (0.5 + shot.x) * width + this.offset[0],
       (0.5 + shot.y) * height + this.offset[1],
     ] as const
-    this.palette = paletteAt(this.pinned ?? placeAt(Date.now()))
+    this.palette = paletteAt(this.place())
     const size = (Math.min(width, height) * shot.size) / 2
-    const sway = this.motion ? 1 : 0
+    const { sway } = this
     const turn = times(
       this.turn,
       times(
@@ -809,10 +849,10 @@ export class Film {
     this.turn = [0, 0, 0, 1]
     this.angle = 2.5
     this.shift = [0.3, 0.7]
-    const { motion } = this
-    this.motion = motion && !front
+    const { sway } = this
+    if (front) this.sway = 0
     this.draw()
-    this.motion = motion
+    this.sway = sway
   }
 
   /** The shot this page asks for. */

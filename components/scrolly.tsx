@@ -206,7 +206,7 @@ export function Scrolly({
               type="button"
               aria-pressed={playing}
               onClick={play}
-              className="-my-2.5 cursor-pointer bg-(--mark)/20 py-2.5 text-(--mark) outline-offset-4 focus-visible:outline-2"
+              className="-my-2.5 cursor-pointer bg-(--mark)/10 py-2.5 text-(--mark) outline-offset-4 focus-visible:outline-2"
             >
               {playing ? words.stop : words.play}
             </button>
@@ -233,7 +233,7 @@ export function Scrolly({
                 className={cn(
                   "w-fit uppercase motion-safe:transition-colors motion-safe:duration-state",
                   current
-                    ? "bg-(--mark)/20 text-(--mark)"
+                    ? "bg-(--mark)/10 text-(--mark)"
                     : "text-muted-foreground"
                 )}
               >

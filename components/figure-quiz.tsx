@@ -70,7 +70,7 @@ export function QuizFigure({
                       )}
                     >
                       <span aria-hidden>{right ? "●" : "○"} </span>
-                      <span className={cn(right && "bg-(--mark)/20")}>
+                      <span className={cn(right && "bg-(--mark)/10")}>
                         {option}
                       </span>
                     </button>

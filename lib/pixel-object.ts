@@ -1,5 +1,3 @@
-import { GRAIN, paletteAt, placeAt, type Rgb } from "@/lib/film-colors"
-
 /**
  * Small objects drawn the way the star map is drawn (components/star-map.tsx):
  * a low canvas of square pixels, 2 CSS pixels each, with lines stepped one
@@ -7,11 +5,6 @@ import { GRAIN, paletteAt, placeAt, type Rgb } from "@/lib/film-colors"
  * keeps how near it is, so a part hides what is behind it whatever the order
  * the parts are written in. The paper between the lines is left clear, so the
  * page shows through and the object needs no frame.
- *
- * The object stands in the star's light (lib/film-colors.ts): its left sides
- * face the warm lamp and its right sides the cool one, its lines run from one
- * to the other, the sign that moves is the light at full strength, and film
- * grain lies over all of it.
  *
  * An object is a list of parts, in any order. x is across, y is toward the
  * viewer and z is up; a unit is about a body's width. Every object is seen
@@ -22,16 +15,12 @@ import { GRAIN, paletteAt, placeAt, type Rgb } from "@/lib/film-colors"
 const PIXEL = 2
 
 const PAPER = 0
-/** The ground, the stars and what matters less. */
+/** The ground, the stars and what matters less: `--muted-foreground`. */
 export const DIM = 1
-/** The body. */
+/** The body: `--foreground`. */
 export const INK = 2
-/** The one sign that moves. */
+/** The one sign that moves: `--mark`. */
 export const MARK = 3
-/** The sides of a body, by the way they face: the lamps, and up. */
-const WARM = 4
-const COOL = 5
-const UP = 6
 
 type Color = typeof DIM | typeof INK | typeof MARK
 
@@ -351,7 +340,7 @@ function draw(screen: Screen, object: PixelObject, time: number) {
         const on = (u: number, v: number) =>
           at(ax + (bx - ax) * u, ay + (by - ay) * u, z0 + (z1 - z0) * v)
         const face = [on(0, 0), on(1, 0), on(1, 1), on(0, 1)]
-        screen.fill(face, faceX * COS - faceY * SIN < 0 ? WARM : COOL)
+        screen.fill(face, PAPER)
         screen.loop(face, part.color)
         for (const [u0, v0, u1, v1, color, every] of outlines)
           screen.loop(
@@ -366,7 +355,7 @@ function draw(screen: Screen, object: PixelObject, time: number) {
         at(x1, y1, z1),
         at(x0, y1, z1),
       ]
-      screen.fill(top, UP)
+      screen.fill(top, PAPER)
       screen.loop(top, part.color)
     } else if (part.kind === "dome") {
       const [x, y, z] = part.at
@@ -379,7 +368,7 @@ function draw(screen: Screen, object: PixelObject, time: number) {
           Math.max(part.radius * Math.cos(lift * 0.9), 0.02),
           24
         )
-        screen.fill(layer, i === part.layers ? UP : i % 2 ? COOL : WARM)
+        screen.fill(layer, PAPER)
         screen.loop(layer, part.color)
       }
     } else if (part.kind === "ring") {
@@ -402,24 +391,20 @@ function draw(screen: Screen, object: PixelObject, time: number) {
  */
 const STILL = 1
 
-/** The object moves at the film's own pace. */
-const FPS = 24
-
 /**
- * A canvas that shows one object at a time, in the colours the star has now.
- * On a light ground (a window) the same colours are deep enough to read. The
- * canvas keeps to square pixels at any size.
+ * A canvas that shows one object at a time. Its colors are the page's own
+ * tokens, read from the canvas, and the canvas keeps to square pixels at any
+ * size.
  */
 export class PixelStage {
   private readonly context: CanvasRenderingContext2D
   private readonly resize: ResizeObserver
   private screen = new Screen(1, 1)
   private image: ImageData
-  private light = false
+  private colors: Uint8ClampedArray[] = []
   private object: PixelObject | null = null
   private animate = false
   private start = 0
-  private painted = 0
   /** When the picture started to leave, and over how long. */
   private leaving: { at: number; over: number } | null = null
   private frame = 0
@@ -457,62 +442,41 @@ export class PixelStage {
   }
 
   private measure() {
-    // The size it is laid out at, whatever scale it is shown in on its way.
-    const width = Math.max(1, Math.round(this.canvas.clientWidth / PIXEL))
-    const height = Math.max(1, Math.round(this.canvas.clientHeight / PIXEL))
+    const box = this.canvas.getBoundingClientRect()
+    const width = Math.max(1, Math.round(box.width / PIXEL))
+    const height = Math.max(1, Math.round(box.height / PIXEL))
     this.canvas.width = width
     this.canvas.height = height
     this.screen = new Screen(width, height)
     this.image = this.context.createImageData(width, height)
-    this.light = onLight(this.canvas)
+    this.colors = palette(this.canvas)
   }
 
   /** Paint now, so a hidden tab still gets the picture, then keep time. */
   private run() {
     cancelAnimationFrame(this.frame)
     const tick = (now: number) => {
-      if (now - this.painted >= 1000 / FPS - 4) this.paint(now)
+      this.paint(now)
       if (this.animate || this.leaving) this.frame = requestAnimationFrame(tick)
     }
-    this.painted = 0
     tick(performance.now())
   }
 
   private paint(now: number) {
     const { screen, image, object } = this
     if (!object) return
-    this.painted = now
-    const time = this.animate ? Math.max(0, now - this.start) / 1000 : STILL
+    const time = this.animate ? (now - this.start) / 1000 : STILL
     draw(screen, object, time)
     const gone = this.leaving
-      ? Math.min(1, Math.max(0, now - this.leaving.at) / this.leaving.over)
+      ? Math.min(1, (now - this.leaving.at) / this.leaving.over)
       : 0
     const kept = Math.round(screen.height * (1 - gone)) * screen.width
-    // Held still, the colours keep to the nearest set, as the film's do.
-    const place = placeAt(Date.now())
-    const inks = inksAt(this.animate ? place : Math.round(place), this.light)
-    const film = this.animate ? Math.floor((now / 1000) * GRAIN.fps) : 0
-    const { width } = screen
     const data = image.data
     screen.cells.forEach((cell, i) => {
-      const ink = i < kept ? inks[cell] : undefined
       // Paper has no color: the page shows through.
-      if (!ink) {
-        data[i * 4 + 3] = 0
-        return
-      }
-      const x = i % width
-      const y = (i - x) / width
-      // From the warm lamp, up on the left, to the cool one across from it.
-      const across = Math.min(
-        1,
-        Math.max(0, (x / width + (0.4 * y) / screen.height - 0.32) / 0.8)
-      )
-      const shake = 1 + (noise(x, y, film) - 0.5) * ink.grain
-      for (const c of [0, 1, 2] as const)
-        data[i * 4 + c] =
-          255 * shake * (ink.warm[c] + (ink.cool[c] - ink.warm[c]) * across)
-      data[i * 4 + 3] = 255 * ink.alpha
+      const color = i < kept ? this.colors[cell] : undefined
+      if (color) data.set(color, i * 4)
+      else data[i * 4 + 3] = 0
     })
     this.context.putImageData(image, 0, 0)
     if (gone === 1) {
@@ -523,63 +487,21 @@ export class PixelStage {
   }
 }
 
-/** A cell's colour under each lamp, how much of the page it hides, its grain. */
-type Ink = { warm: Rgb; cool: Rgb; alpha: number; grain: number }
-
-const mix = (a: Rgb, b: Rgb, t: number) =>
-  a.map((v, i) => v + (b[i]! - v) * t) as Rgb
-
-/** The colours at a place on the star's loop, indexed by cell. */
-function inksAt(place: number, light: boolean) {
-  const { key, fill, third } = paletteAt(place)
-  const inks: Ink[] = []
-  if (light) {
-    // The dim ends of both lights, darkened: ink on paper.
-    const deep = (color: Rgb) => mix(color, [0, 0, 0], 0.45)
-    const [warm, cool] = [deep(key[0]), deep(fill[0])]
-    inks[DIM] = { warm, cool, alpha: 0.45, grain: 0.3 }
-    inks[INK] = { warm, cool, alpha: 1, grain: 0.3 }
-    inks[MARK] = { warm: key[1], cool: key[1], alpha: 1, grain: 0.2 }
-    inks[WARM] = { warm: key[1], cool: key[1], alpha: 0.22, grain: 0.3 }
-    inks[COOL] = { warm: fill[1], cool: fill[1], alpha: 0.26, grain: 0.3 }
-    inks[UP] = { warm: key[1], cool: fill[1], alpha: 0.1, grain: 0.3 }
-    return inks
-  }
-  inks[DIM] = {
-    warm: mix(key[1], key[0], 0.4),
-    cool: mix(fill[1], fill[0], 0.2),
-    alpha: 0.8,
-    grain: 0.7,
-  }
-  inks[INK] = {
-    warm: mix(key[1], key[2], 0.7),
-    cool: mix(fill[1], fill[2], 0.7),
-    alpha: 1,
-    grain: 0.5,
-  }
-  inks[MARK] = { warm: third, cool: third, alpha: 1, grain: 0.35 }
-  inks[WARM] = { warm: key[1], cool: key[0], alpha: 0.42, grain: 1.1 }
-  inks[COOL] = { warm: fill[1], cool: fill[1], alpha: 0.3, grain: 1.1 }
-  inks[UP] = { warm: key[2], cool: fill[2], alpha: 0.16, grain: 1.1 }
-  return inks
-}
-
-/** 0 to 1, new for each pixel and each frame of the film. */
-function noise(x: number, y: number, frame: number) {
-  let h =
-    Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(frame, 974711)
-  h = Math.imul(h ^ (h >>> 13), 1274126177)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295
-}
-
-/** Whether the page's text is dark here, so the ground is light. */
-function onLight(element: HTMLElement) {
+/** The tokens as RGBA, indexed by cell color. */
+function palette(element: HTMLElement) {
   const probe = document
     .createElement("canvas")
     .getContext("2d", { willReadFrequently: true })!
-  probe.fillStyle = getComputedStyle(element)
-    .getPropertyValue("--foreground")
-    .trim()
-  probe.fillRect(0, 0, 1, 1)
-  return probe.getImageData(0, 0, 1, 1).data[1]! < 128
+  const style = getComputedStyle(element)
+  const read = (token: string) => {
+    probe.clearRect(0, 0, 1, 1)
+    probe.fillStyle = style.getPropertyValue(token).trim()
+    probe.fillRect(0, 0, 1, 1)
+    return probe.getImageData(0, 0, 1, 1).data
+  }
+  const colors: Uint8ClampedArray[] = []
+  colors[DIM] = read("--muted-foreground")
+  colors[INK] = read("--foreground")
+  colors[MARK] = read("--mark")
+  return colors
 }

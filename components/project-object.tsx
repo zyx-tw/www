@@ -18,12 +18,9 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion"
  */
 export function ProjectObject({
   slug,
-  still = false,
   className,
 }: {
   slug: string | undefined
-  /** Hold it at one moment, as reduced motion does. */
-  still?: boolean
   className?: string
 }) {
   const reducedMotion = useReducedMotion()
@@ -46,8 +43,8 @@ export function ProjectObject({
 
   useEffect(() => {
     const object = slug ? projectObject(slug) : undefined
-    if (object) stageRef.current?.show(object, !reducedMotion && !still)
-  }, [slug, still, reducedMotion])
+    if (object) stageRef.current?.show(object, !reducedMotion)
+  }, [slug, reducedMotion])
 
   return (
     <canvas

@@ -12,7 +12,9 @@
   --primary: #ededed;
   --primary-foreground: #000;
   --muted: #141414;
-  --muted-foreground: #9b9b9b;
+  --muted-foreground: #b6b6b6;
+  /* The ui violet, light enough for 7:1 on its own tint. */
+  --mark: oklch(0.86 0.1 309);
   --border: rgb(237 237 237 / 14%);
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;
@@ -22,15 +24,6 @@
    color keeps its edge on the black page. */
 [data-slot="project-picture"] {
   outline: 1px solid var(--border);
-}
-
-/* The margin beside the column from xl to 2xl and from there up
-   (lib/layout.ts), where Work shows the drawing of the project in the light. */
-@utility w-work-margin {
-  width: calc(50vw - 24rem);
-  @variant 2xl {
-    width: calc(50vw - 32rem);
-  }
 }
 
 /*
