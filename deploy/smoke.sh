@@ -15,4 +15,9 @@ curl -s -o /dev/null -w "%{redirect_url}\n" http://127.0.0.1:3999/og.gif | grep 
 # The prerendered Info has the heatmap when the build had the token.
 # A GitHub outage at build time must not block a deploy; ISR fills it in.
 curl -s http://127.0.0.1:3999/info | grep -q contributionLevel || echo "::warning::Info built without the heatmap"
+# The film behind the text stays quiet, in a real browser.
+tools=$(mktemp -d)
+npm install --silent --no-audit --no-fund --prefix "$tools" playwright-core@1.56.1
+PLAYWRIGHT_DIR=$tools CHROMIUM=$(command -v google-chrome chromium | head -1) \
+  node scripts/check-film.mjs "$base"
 echo smoke ok
