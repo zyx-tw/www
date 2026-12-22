@@ -26,7 +26,12 @@ export const HOME = {
   ],
 } as const
 
-export const PROJECT = { title: "Work" } as const
+export const PROJECT = {
+  title: "Work",
+  how: "How it works",
+  part: "My part",
+  details: "Details",
+} as const
 
 export const SITE = { title: "Site" } as const
 export const DEVICE = { title: "設備" } as const

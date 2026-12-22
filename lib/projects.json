@@ -759,7 +759,82 @@
         "src": "/work/carrel/how-it-works.webp",
         "alt": "How Carrel works: the control plane, the gateway and the node programs of a site"
       }
-    ]
+    ],
+    "page": {
+      "line": "Lab members ask their AI agent for a server, and get one they can log in to.",
+      "shots": [
+        {
+          "src": "/work/carrel/machine.webp",
+          "phone": "/work/carrel/machine-phone.webp",
+          "alt": "A Claude Code session: a person asks for a small machine called sandbox, Carrel starts it, and the agent answers with the SSH command",
+          "label": "Ask",
+          "text": "Ask for a machine in plain words. It is ready when the answer comes."
+        },
+        {
+          "src": "/work/carrel/publish.webp",
+          "phone": "/work/carrel/publish-phone.webp",
+          "alt": "The same session: Carrel publishes port 8080 of the machine at an https address",
+          "label": "Publish",
+          "text": "Ask for a web address. It comes with HTTPS."
+        },
+        {
+          "src": "/work/carrel/deploy.webp",
+          "phone": "/work/carrel/deploy-phone.webp",
+          "alt": "The same session: Carrel links a GitHub repository to the machine and deploys its main branch",
+          "label": "Deploy",
+          "text": "Link a GitHub repository. Every push then goes live."
+        }
+      ],
+      "how": {
+        "figure": {
+          "kind": "diagram",
+          "wide": [
+            " Claude Code, Codex",
+            "        │ MCP over HTTPS, signed in with the lab account",
+            " ╭──────┴───────────────────────────────────────────╮",
+            " │ CONTROL PLANE                         Go, SQLite │",
+            " │ checks the quota and runs each request as a job  │",
+            " ╰──────┬─────────────────┬─────────────────┬───────╯",
+            "        │                 │                 │",
+            " ╭──────┴───────╮ ╭───────┴──────╮ ╭────────┴─────╮",
+            " │ PROXMOX VE   │ │ NETWORK      │ │ GATEWAY      │",
+            " │ VMs and      │ │ EVPN, VXLAN  │ │ Caddy, HTTPS │",
+            " │ containers   │ │ WireGuard    │ │ TCP and UDP  │",
+            " ╰──────────────╯ ╰──────────────╯ ╰──────────────╯"
+          ],
+          "narrow": [
+            " Claude Code, Codex",
+            "       │ MCP",
+            "╭──────┴───────────────╮",
+            "│ CONTROL PLANE        │",
+            "│ Go, SQLite           │",
+            "╰─┬────────────────────╯",
+            "  ├─ PROXMOX VE",
+            "  │  VMs and containers",
+            "  ├─ NETWORK",
+            "  │  EVPN, VXLAN, WireGuard",
+            "  ╰─ GATEWAY",
+            "     Caddy, HTTPS, ports"
+          ],
+          "alt": "An agent reaches Carrel's control plane over MCP. The control plane, written in Go, drives Proxmox VE for machines, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports)."
+        },
+        "points": [
+          {
+            "term": "Jobs",
+            "text": "A request keeps running when the connection drops."
+          },
+          {
+            "term": "Ready",
+            "text": "Carrel answers once SSH works on the new machine."
+          },
+          {
+            "term": "Private",
+            "text": "Members' machines cannot reach each other unless both sides agree."
+          }
+        ]
+      },
+      "part": "I designed Carrel, wrote most of its code and run it for the lab. On 22 December 2026 it held 71 machines for 15 people and 3 projects, on 5 servers."
+    }
   },
   {
     "slug": "golem",
@@ -770,14 +845,84 @@
     "purpose": "keeps watch over my services",
     "intro": [
       "Golem watches every service I run. It reads their logs, traces and metrics from Sensorium, probes their URLs and checks disks and backups.",
-      "When something breaks, it opens an incident and sends a short explanation to Telegram and to signed webhooks. When the problem goes away, it closes the incident by itself.",
-      "For a known fix, it writes a plan, asks for approval in Telegram, runs the fix and checks that the alert has cleared. Agents add new rules over MCP."
+      "When something breaks, it opens an incident, writes a short assessment and sends it to the agents that subscribe. It repairs nothing itself."
     ],
-    "stack": ["TypeScript", "Bun", "SQLite", "MCP", "Claude Agent SDK"],
+    "stack": ["TypeScript", "Bun", "SQLite", "React", "MCP"],
     "preview": {
       "image": "/previews/golem.webp",
       "dither": "/previews/golem-dither.webp",
       "focus": "50% 50%"
+    },
+    "page": {
+      "line": "Watches the services I run, and tells my agents what broke and why.",
+      "shots": [
+        {
+          "src": "/work/golem/live.webp",
+          "phone": "/work/golem/live-phone.webp",
+          "alt": "Golem's live view of made-up services: the shop's checkout fails again and again",
+          "label": "Watch",
+          "text": "A shop stops taking orders. Golem sees the first error."
+        },
+        {
+          "src": "/work/golem/alerts.webp",
+          "phone": "/work/golem/alerts-phone.webp",
+          "alt": "Golem's alerts: a failed checkout and a late backup, each with a short assessment",
+          "label": "Assess",
+          "text": "It writes the likely cause, how sure it is, and what to check first."
+        },
+        {
+          "src": "/work/golem/subscriptions.webp",
+          "phone": "/work/golem/subscriptions-phone.webp",
+          "alt": "Golem's subscriptions: one agent is sent every alert, another reads the shop's",
+          "label": "Deliver",
+          "text": "The agents that subscribe get it, and decide what to do."
+        }
+      ],
+      "how": {
+        "figure": {
+          "kind": "diagram",
+          "wide": [
+            "╭─────────────╮   ╭──────────────────────╮   ╭─────────────╮",
+            "│ SENSORIUM   │──>│ GOLEM                │──>│ AGENTS      │",
+            "│ logs, spans │   │ rules find it        │   │ webhook     │",
+            "│ and metrics │   │ a model explains it  │   │ or pull     │",
+            "╰─────────────╯   ╰──────────┬───────────╯   ╰─────────────╯",
+            "                             │ probes",
+            "                       public addresses"
+          ],
+          "narrow": [
+            "╭───────────────────────╮",
+            "│ SENSORIUM             │",
+            "│ logs, spans, metrics  │",
+            "╰───────────┬───────────╯",
+            "╭───────────┴───────────╮",
+            "│ GOLEM                 │",
+            "│ rules find it         │",
+            "│ a model explains it   │",
+            "╰───────────┬───────────╯",
+            "╭───────────┴───────────╮",
+            "│ AGENTS                │",
+            "│ webhook or pull       │",
+            "╰───────────────────────╯"
+          ],
+          "alt": "Golem reads logs, spans and metrics from Sensorium and probes public addresses. Rules find a problem, a model explains it, and agents receive it by webhook or by pulling."
+        },
+        "points": [
+          {
+            "term": "Rules",
+            "text": "Fixed rules open an alert, never the model. Silence, full disks and late backups count too."
+          },
+          {
+            "term": "Privacy",
+            "text": "Golem removes the passwords and tokens it finds before the model reads the logs."
+          },
+          {
+            "term": "Delivery",
+            "text": "Webhooks are signed, and a failed one is sent again."
+          }
+        ]
+      },
+      "part": "I designed and built Golem, and I run it. On 22 December 2026 it was watching 25 services and machines."
     }
   },
   {

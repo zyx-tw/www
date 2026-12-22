@@ -6,16 +6,20 @@ import { column, enterRow, page } from "@/lib/layout"
 
 import { Hero, HeroTitle } from "@/components/hero"
 import { DiagramFigure } from "@/components/figure-diagram"
+import { ProjectDemo } from "@/components/project-demo"
 import { ProjectObject } from "@/components/project-object"
 import { ProjectPicture } from "@/components/project-picture"
 import { Rows } from "@/components/rows"
 import { cornerLink } from "@/components/corners"
 import { OpenWindow } from "@/components/site-windows"
+import { PROJECT } from "@/lib/copy"
 import {
   findProject,
   projectPath,
   projectScreens,
   projects,
+  type Project as ProjectData,
+  type ProjectPage,
 } from "@/lib/projects"
 import { pageMetadata } from "@/lib/site"
 
@@ -37,7 +41,7 @@ export async function generateMetadata({
     title: project.name,
     path: projectPath(project),
     markdown: `${projectPath(project)}.md`,
-    description: `${project.name}: ${project.purpose}.`,
+    description: project.page?.line ?? `${project.name}: ${project.purpose}.`,
   })
 }
 
@@ -46,12 +50,88 @@ function bare(href: string) {
   return href.replace(/^https?:\/\//, "").replace(/\/$/, "")
 }
 
+/** The details row of every project: when, with what, and where it lives. */
+function details(project: ProjectData) {
+  return [
+    { label: "Year", value: String(project.year) },
+    { label: "Built with", value: project.stack.join(", ") },
+    // A project that lives in its repository has one address, its code.
+    ...(project.href && project.href !== project.code
+      ? [{ label: "Site", value: bare(project.href), href: project.href }]
+      : []),
+    ...(project.code
+      ? [{ label: "Code", value: bare(project.code), href: project.code }]
+      : []),
+    ...(project.docs
+      ? [{ label: "Docs", value: bare(project.docs), href: project.docs }]
+      : []),
+  ]
+}
+
 /**
- * One project: its name and purpose, its picture and a few short paragraphs
- * on what it does. A project with more to say goes on from that overview
- * into sections, each with its own figure. Under the title are its year and
- * what it is built with; the page ends with where it lives, in the same
- * label column as Info's facts.
+ * One project, the same parts in the same order on every page: its name and
+ * one line, the real thing in up to 3 steps, how it works, Loki's part and
+ * the details. Everything starts at the column's left edge; the picture and
+ * the drawing share its full width.
+ */
+function Page({
+  project,
+  page: data,
+}: {
+  project: ProjectData
+  page: ProjectPage
+}) {
+  const { line, shots, how, part } = data
+  return (
+    <main className={cn(column, page, "flex-1")}>
+      <Hero
+        title={<HeroTitle text={project.name} />}
+        subtitle={line}
+        className="pb-10"
+      />
+      <ProjectDemo shots={shots} className={enterRow(3)} />
+
+      {how && (
+        <section
+          aria-labelledby="how-heading"
+          className={cn("mt-(--block)", enterRow(4))}
+        >
+          <SectionTitle id="how-heading" title={PROJECT.how} />
+          <DiagramFigure diagram={how.figure} className="mt-(--lead)" />
+          <Rows
+            className="mt-10"
+            rows={how.points.map(({ term, text }) => ({
+              label: term,
+              value: text,
+            }))}
+          />
+        </section>
+      )}
+
+      {part && (
+        <section
+          aria-labelledby="part-heading"
+          className={cn("mt-(--block)", enterRow(4))}
+        >
+          <SectionTitle id="part-heading" title={PROJECT.part} />
+          <p className="mt-(--lead) max-w-2xl text-pretty">{part}</p>
+        </section>
+      )}
+
+      <section
+        aria-labelledby="details-heading"
+        className={cn("mt-(--block)", enterRow(4))}
+      >
+        <SectionTitle id="details-heading" title={PROJECT.details} />
+        <Rows className="mt-(--lead)" rows={details(project)} />
+      </section>
+    </main>
+  )
+}
+
+/**
+ * A project that is not on the shared layout yet (no `page` in
+ * lib/projects.json) keeps its overview and sections.
  */
 export default async function Project({
   params,
@@ -60,6 +140,7 @@ export default async function Project({
 }) {
   const project = findProject((await params).slug)
   if (!project) notFound()
+  if (project.page) return <Page project={project} page={project.page} />
 
   // A project that lives in its repository has one address, its code.
   const facts = [

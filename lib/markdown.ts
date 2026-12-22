@@ -18,6 +18,7 @@ import type { Note } from "@/lib/notes"
 import { PRIVACY } from "@/lib/privacy"
 import {
   type Project,
+  type ProjectPage,
   projectPath,
   projects,
   type Section,
@@ -322,29 +323,36 @@ export function noteMarkdown(system: System, body: Body, note: Note) {
 }
 
 /**
- * One project's page: its purpose, the paragraphs, its sections, then the
- * details.
+ * One project's page, its parts in the page's order (lib/projects.ts,
+ * ProjectPage), then the details.
  */
 export function projectMarkdown(project: Project) {
+  const { page } = project
   return markdownDocument(
     {
       title: project.name,
       path: projectPath(project),
-      description: `${project.name}: ${project.purpose}.`,
+      description: page?.line ?? `${project.name}: ${project.purpose}.`,
     },
     [
       `# ${text(project.name)}`,
-      `${text(project.purpose[0]!.toUpperCase() + project.purpose.slice(1))}.`,
-      ...project.intro.map(text),
-      ...(project.sections ?? []).map(sectionMarkdown),
+      ...(page
+        ? projectPageMarkdown(page)
+        : [
+            `${text(project.purpose[0]!.toUpperCase() + project.purpose.slice(1))}.`,
+            ...project.intro.map(text),
+            ...(project.sections ?? []).map(sectionMarkdown),
+          ]),
       [
         "## Details",
         [
+          `- Year: ${project.year}`,
+          `- Built with: ${text(project.stack.join(", "))}`,
           project.href && project.href !== project.code
             ? `- Site: ${link(project.href, project.href)}`
             : null,
           project.code ? `- Code: ${link(project.code, project.code)}` : null,
-          `- Built with: ${text(project.stack.join(", "))}`,
+          project.docs ? `- Docs: ${link(project.docs, project.docs)}` : null,
         ]
           .filter(Boolean)
           .join("\n"),
@@ -352,6 +360,30 @@ export function projectMarkdown(project: Project) {
       `Back to ${link("Work", absoluteUrl("/work.md"))}.`,
     ]
   )
+}
+
+function projectPageMarkdown({ line, shots, how, part }: ProjectPage) {
+  return [
+    text(line),
+    shots
+      .map(({ src, alt, label, text: does }, index) =>
+        [
+          label && `${index + 1}. ${text(label)}: ${text(does ?? "")}`,
+          `![${text(alt)}](${absoluteUrl(src)})`,
+        ]
+          .filter(Boolean)
+          .join("\n\n")
+      )
+      .join("\n\n"),
+    how &&
+      sectionMarkdown({
+        title: PROJECT.how,
+        body: [],
+        figure: how.figure,
+        points: how.points,
+      }),
+    part && `## ${PROJECT.part}\n\n${text(part)}`,
+  ].filter((block) => block !== undefined)
 }
 
 export function aboutMarkdown(status: StatusData) {

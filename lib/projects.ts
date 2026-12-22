@@ -28,6 +28,35 @@ export type Section = {
   points?: { term: string; text: string }[]
 }
 
+/** One step of a project's demo: a still, and what the person does or gets. */
+export type Shot = {
+  /** 8:5, 2560x1600, webp under public/work/<slug>/, demo data only. */
+  src: string
+  /** 4:5, 1200x1500, the same moment at a phone's width. */
+  phone: string
+  /** What it shows, for the Markdown twin and screen readers. */
+  alt: string
+  /** One verb. Left out when the project has a single picture. */
+  label?: string
+  /** One line under the picture. */
+  text?: string
+}
+
+/**
+ * A project's page, the same parts in the same order for every project. A
+ * part with nothing true to say is left out.
+ */
+export type ProjectPage = {
+  /** What it is and for whom, for a reader who has never heard of it. */
+  line: string
+  /** The real thing, in 3 steps at most. */
+  shots: Shot[]
+  /** For a reader who builds such things: 1 drawing and 3 points at most. */
+  how?: { figure: Diagram; points: { term: string; text: string }[] }
+  /** What Loki did, and a result that can be checked. */
+  part?: string
+}
+
 export type Project = {
   /** File-safe id; the preview files are named after it. */
   slug: string
@@ -57,7 +86,9 @@ export type Project = {
   screens?: { src: string; alt: string }[]
   /** What it is for, in about 32 characters: the row shows it on one line. */
   purpose: string
-  /** Its page at /work/<slug>: a few short paragraphs, one idea each. */
+  /** Its page at /work/<slug>. The fields below serve pages not on it yet. */
+  page?: ProjectPage
+  /** A few short paragraphs, one idea each. */
   intro: string[]
   /**
    * The rest of its page, for a project with more to say: how it works, its
