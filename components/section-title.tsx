@@ -19,7 +19,7 @@ export function SectionTitle({
       id={id}
       data-slot="section-title"
       className={cn(
-        "text-title font-medium text-foreground uppercase [font-variant-ligatures:none]",
+        "text-title font-medium wrap-anywhere text-foreground uppercase [font-variant-ligatures:none]",
         className
       )}
     >

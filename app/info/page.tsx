@@ -211,17 +211,17 @@ export default async function InfoPage() {
 
       {/* Who he is, in two sentences, before the facts. */}
       <div
-        className={cn(
-          "mb-(--block) flex flex-col gap-y-(--row)",
-          enterRow(2)
-        )}
+        className={cn("mb-(--block) flex flex-col gap-y-(--row)", enterRow(2))}
       >
         <p>
           {INFO.bio.map((part) =>
             typeof part === "string" ? (
               part
             ) : (
-              <Value key={part.href} text={part.text} href={part.href} />
+              // A name stays on one line, hyphen and all.
+              <span key={part.href} className="whitespace-nowrap">
+                <Value text={part.text} href={part.href} />
+              </span>
             )
           )}
         </p>
@@ -232,10 +232,13 @@ export default async function InfoPage() {
         {PAGE_FACTS.map(({ label, value, href, open }, index) => (
           <div
             key={label}
-            className={cn("flex gap-x-5", enterRow(FIRST_FACT_ROW + index))}
+            className={cn(
+              "flex gap-x-5 max-sm:flex-col",
+              enterRow(FIRST_FACT_ROW + index)
+            )}
           >
             <dt className="w-32 shrink-0 text-muted-foreground">{label}</dt>
-            <dd>
+            <dd className="min-w-0">
               {open ? (
                 <OpenWindow open={open} className={LINK}>
                   {value}
@@ -248,7 +251,7 @@ export default async function InfoPage() {
         ))}
         <div
           className={cn(
-            "flex gap-x-5",
+            "flex gap-x-5 max-sm:flex-col",
             enterRow(FIRST_FACT_ROW + PAGE_FACTS.length)
           )}
         >

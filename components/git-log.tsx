@@ -33,7 +33,7 @@ export function GitLog({
           <li className="text-muted-foreground">{STATUS_COPY.empty}</li>
         )}
         {data.events.map((event) => (
-          <li key={event.id} className="flex gap-x-5">
+          <li key={event.id} className="flex gap-x-5 max-sm:flex-col">
             {/* The page is prerendered (ISR, 5 min), so the server's
                 "3m ago" is stale by the time the client hydrates; the
                 client's value is the right one. */}
@@ -44,11 +44,11 @@ export function GitLog({
               {timeAgo(event.created_at)}
             </span>
             {/* One line: what he did, then where, as "merged zyx-tw/www". */}
-            <div className="flex min-w-0 flex-1 gap-x-3">
+            <div className="flex min-w-0 flex-1 gap-x-3 max-sm:flex-wrap">
               <span className="shrink-0">
                 {describeEvent(event).text.split(" ")[0]!.toLowerCase()}
               </span>
-              <span className="min-w-0 truncate text-muted-foreground">
+              <span className="min-w-0 text-muted-foreground max-sm:break-words sm:truncate">
                 <a
                   href={`https://github.com/${event.repo.name}`}
                   target="_blank"
