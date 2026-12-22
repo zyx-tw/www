@@ -12,7 +12,9 @@
   --primary: #ededed;
   --primary-foreground: #000;
   --muted: #141414;
-  --muted-foreground: #9b9b9b;
+  --muted-foreground: #b6b6b6;
+  /* The ui violet, light enough for 7:1 on its own tint. */
+  --mark: oklch(0.86 0.1 309);
   --border: rgb(237 237 237 / 14%);
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;

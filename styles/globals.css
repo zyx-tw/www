@@ -120,6 +120,17 @@
 }
 
 /*
+ * The page nav in the top right corner ends on the corner's edge as drawn,
+ * above the copyright: on the last label's own page the closing bracket ends
+ * there instead of past it.
+ */
+@utility corner-nav {
+  & li:last-child a[aria-current="page"] {
+    margin-right: 1ch;
+  }
+}
+
+/*
  * A link in running text: a 1px underline that thickens to 2px on hover, and
  * a 2px ring on keyboard focus.
  */
@@ -300,6 +311,7 @@
   --gutter: 1.25rem;
   --row: 1rem;
   --lead: 1.5rem;
+  --group: 3.5rem;
   --block: 6rem;
   --text-leading: 1.75rem;
 }
@@ -576,6 +588,7 @@ html.tv [data-slot="corner-edge"][data-edge="bottom"] {
     --gutter: 2rem;
     --row: 1.25rem;
     --lead: 2rem;
+    --group: 4rem;
     --block: 8rem;
     --text-leading: 1.875rem;
   }

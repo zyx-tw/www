@@ -47,7 +47,7 @@ export function TraceFigure({
             onClick={() => setShown(last ? 1 : shown + 1)}
             className={cn(
               "-my-2.5 cursor-pointer py-2.5 outline-offset-4 focus-visible:outline-2",
-              "bg-(--mark)/20 text-(--mark)"
+              "bg-(--mark)/10 text-(--mark)"
             )}
           >
             {last ? words.again : words.next}

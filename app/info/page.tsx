@@ -212,7 +212,7 @@ export default async function InfoPage() {
       {/* Who he is, in two sentences, before the facts. */}
       <div
         className={cn(
-          "max-w-measure mb-(--block) flex flex-col gap-y-(--row) text-pretty",
+          "max-w-measure mb-(--group) flex flex-col gap-y-(--row) text-pretty",
           enterRow(2)
         )}
       >
@@ -268,7 +268,7 @@ export default async function InfoPage() {
             key={id}
             id={id}
             aria-labelledby={`${id}-heading`}
-            className="mt-(--block) scroll-mt-30"
+            className="mt-(--group) scroll-mt-30"
           >
             <SectionTitle
               id={`${id}-heading`}

@@ -67,6 +67,7 @@ export function SiteHeader({
   return (
     <TopCorners
       home="/"
+      link={Link}
       label="zyx, home"
       trail={trailOf(pathname, projectNames)}
       // Fixed everywhere. Where the page's text can scroll under them, the
@@ -81,8 +82,6 @@ export function SiteHeader({
       // Every page, the home too, shows the nav; on a phone it folds behind
       // MENU.
       nav={
-        // The last label ends on the gutter line, with the copyright below;
-        // its closing bracket hangs past it.
         <nav aria-label="Main">
           <ul className="flex gap-7">
             {NAV.map(({ path, label, tip }) => {

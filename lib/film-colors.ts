@@ -120,12 +120,10 @@ export function placeAt(ms: number) {
   return at - (0.4 * Math.sin(at * turn)) / turn
 }
 
-/** The grain of the film, which lies over the picture and never over text. */
+/** The grain of the film (lib/film-grain.ts). */
 export const GRAIN = {
-  /** A clump's width against 2 CSS pixels; a phone is held nearer. */
-  size: { screen: 2, phone: 1.5 },
-  /** How far it moves a mid tone, in steps of 255. */
-  strength: 14,
+  /** How much of the light the grains carry; the rest is even. */
+  strength: 0.8,
   /** New grain this many times a second, as film. */
   fps: 12,
 }

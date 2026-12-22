@@ -194,7 +194,7 @@ export function DiagramFigure({
                       "-my-2.5 cursor-pointer py-2.5 uppercase outline-offset-4 focus-visible:outline-2",
                       "motion-safe:transition-colors motion-safe:duration-state",
                       current
-                        ? "bg-(--mark)/20 text-(--mark)"
+                        ? "bg-(--mark)/10 text-(--mark)"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >

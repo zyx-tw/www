@@ -1,4 +1,11 @@
-import { GRAIN, paletteAt, placeAt, type Palette } from "@/lib/film-colors"
+import {
+  GRAIN,
+  paletteAt,
+  placeAt,
+  SETS,
+  type Palette,
+} from "@/lib/film-colors"
+import { GRAIN_SIDE, grainTile } from "@/lib/film-grain"
 import { starMesh } from "@/lib/film-star"
 import { cellSize } from "@/lib/glyph-grid"
 
@@ -13,45 +20,54 @@ import { cellSize } from "@/lib/glyph-grid"
 /** Where the page sees the star from. */
 export type View = "home" | "work" | "info" | "project" | "other"
 
+/**
+ * How it moves: on; held where it is, as the visitor paused it; or none, on a
+ * still made for reduced motion.
+ */
+export type Motion = "on" | "held" | "none"
+
 /** A character cell, against the site's own. */
 const COARSE = 2
 
 /** Frames of the picture per second, while nothing is dragged. */
 const FPS = 24
 const RAMP = " .:-=+*#%@"
-/** CSS pixels to one side of the grain tile, and its texels per pixel. */
-const TILE = 320
-const TILE_SCALE = 2
 const LEVELS = 7
-
-type Shot = { x: number; y: number; size: number; light: number }
+/** Texels to one side of the page's random numbers. */
+const NOISE_SIDE = 128
+/** This many frames in a row over `LATE` ms, and a weak GPU draws half the pixels. */
+const PATIENCE = 24
+const LATE = 45
 
 /**
  * The star's place (in shares of the viewport from its middle), its width
  * (a share of the shorter side) and how much light reaches the page.
  */
-const SHOTS: Record<View, { wide: Shot; tall: Shot }> = {
-  home: {
-    wide: { x: 0, y: 0, size: 0.6, light: 1 },
-    tall: { x: 0, y: 0, size: 0.74, light: 1 },
-  },
-  // On the inner pages the star is out of frame: only its light comes in.
-  work: aside(1, -0.62, 0.6, 0.55),
-  info: aside(-1, -0.62, 0.6, 0.55),
-  project: aside(1, 0.62, 0.6, 0.55),
-  other: {
-    wide: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
-    tall: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
-  },
-}
+type Shot = { x: number; y: number; size: number; light: number }
 
-/** Out of frame to one side (1 right, -1 left), whatever the window's shape. */
-function aside(way: number, y: number, size: number, light: number) {
-  return {
-    wide: { x: way * 0.82, y, size, light },
-    tall: { x: way * 1.02, y, size, light },
-  }
+/**
+ * Home, the star is in the middle. On every other page it waits at one side
+ * (-1 left, 1 right), half out of frame, and lights the page from there.
+ */
+const HOME = { wide: 0.6, tall: 0.74 }
+const ASIDE: Record<Exclude<View, "home">, { side: number; y: number }> = {
+  work: { side: -1, y: -0.02 },
+  project: { side: -1, y: 0.06 },
+  info: { side: 1, y: 0.02 },
+  other: { side: 1, y: 0.06 },
 }
+const ASIDE_SIZE = 0.62
+const ASIDE_LIGHT = 0.9
+
+/** Half the text column by the page's width (lib/layout.ts). */
+const columnOf = (width: number) =>
+  width < 640 ? width / 2 : width < 1024 ? 288 : width < 1536 ? 384 : 512
+
+/**
+ * How fast the star follows the page: it is 98% there after half a second.
+ * A spring, so a page change on the way turns it around without a jolt.
+ */
+const PULL = 12
 
 const HEAD = /* glsl */ `#version 300 es
 precision highp float;
@@ -186,21 +202,31 @@ in vec2 vUv;
 uniform sampler2D uStar;
 uniform sampler2D uGlow;  // the star's light, spread near
 uniform sampler2D uFar;   // and spread wide
+uniform sampler2D uBody;   // the star itself, soft
 uniform sampler2D uGrain;
+uniform sampler2D uNoise;  // even random numbers
 uniform sampler2D uAtlas;
 uniform vec2 uSize;       // the page in CSS pixels
 uniform vec2 uCell;
 uniform vec4 uShot;       // the star's middle and half width in CSS pixels, and the light
 uniform vec2 uAxis;       // from the cool side to the warm side
 uniform float uIn;
-uniform vec2 uShift;
+uniform ivec2 uShift;      // this frame's place in the grain
 uniform float uGrainScale;
-uniform float uGrainSize;
-uniform float uHome;
+uniform float uTime;
+uniform float uHome;       // 1 at home, 0 on the other pages, between on the way
+uniform float uText;       // 1 where the page has text over the film
 uniform vec3 uTint;        // the dark of the page, from the colours
-uniform float uFlat;
 uniform float uColumn;     // half the text column, 0 where there is none
 out vec4 color;
+
+// Four smooth noises at once, one blob to a unit.
+vec4 soft(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return texture(uNoise, (i + f + 0.5) / float(NOISE_SIDE));
+}
 
 void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSize;
@@ -216,18 +242,23 @@ void main() {
   float light = uShot.w * uIn * mix(0.3, 1.0, smoothstep(36.0, 170.0, min(p.y, uSize.y - p.y)));
   // Beside the column the light is free; on it, the text comes first. A
   // phone's column is the whole screen.
-  float text = (1.0 - uHome) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
+  float home = clamp(uHome, 0.0, 1.0);
+  float text = clamp(uText, 0.0, 1.0) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
   if (uColumn > 0.0) light *= 1.0 - 0.45 * text;
-  float strength = 1.0;                // of the grain
+  // So does the text in the corners, on the top and bottom lines.
+  text = max(text, clamp(uText, 0.0, 1.0) * (1.0 - smoothstep(64.0, 120.0, min(p.y, uSize.y - p.y))));
   vec3 page = uTint;
   page = over(page, far.rgb * 0.55 * light + glow.rgb * 0.18 * light);
   // Out of frame, the star still lights its corner of the page.
-  float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - uHome);
+  float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - home);
   page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.9 * light);
   vec2 at = floor(p / uCell);
   vec2 mid = (at + 0.5) * uCell / uSize;
   vec4 cell = texture(uStar, vec2(mid.x, 1.0 - mid.y));
   float drawn = 0.0;
+  // The body under the letters is one surface, so no cell shows as a box.
+  vec4 body = texture(uBody, vUv);
+  page = over(page * (1.0 - 0.2 * body.a), body.rgb * 0.20 * uIn);
   if (cell.a > 0.5) {
     float lum = dot(cell.rgb, vec3(0.30, 0.59, 0.11));
     float g = clamp(floor(pow(lum, 0.62) * 9.6 + 0.8), 1.0, 9.0);
@@ -235,25 +266,51 @@ void main() {
     float ink = texture(uAtlas, vec2((g + inCell.x) / 10.0, inCell.y)).r;
     vec3 tone = cell.rgb / max(max(cell.r, cell.g), max(cell.b, 0.05));
     vec3 lit = mix(cell.rgb, tone, 0.42 + 0.3 * lum) * (0.72 + 0.62 * sqrt(lum));
-    page = over(page * 0.8, cell.rgb * 0.20 * uIn);
     page = mix(page, lit, ink * 0.94 * uIn);
-    drawn = 1.0;
+    drawn = ink * uIn;
   }
-  // Grain belongs to the light: the dark page keeps just enough to hide the
-  // steps of a slow gradient.
-  strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.26, 1.0);
-
-  if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, uHome); }
   // However the star turns, the light behind text stays under a ceiling that
-  // keeps the dimmest text above 4.5:1.
-  float lum = max(dot(page, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
-  if (uFlat == 0.0) page *= mix(1.0, 0.16 * (1.0 - exp(-lum / 0.16)) / lum, text);
-  float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
-  float n = (texture(uGrain, p / (TILE * uGrainSize) + uShift).r - 0.5) * 6.375;
-  float grain = n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
-  // Three sigma of the loudest grain there is: whatever goes wrong above, it
-  // can never cover the text.
-  page += clamp(grain, -0.17, 0.17);
+  // keeps the dimmest text above 7:1 (scripts/check-contrast.mjs).
+  // Measured as contrast is, in linear light, so no hue slips past it.
+  float lum = max(dot(pow(page, vec3(2.2)), vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+  float most = 0.009 * (1.0 - exp(-lum / 0.009));
+  page *= mix(1.0, pow(most / lum, 1.0 / 2.2), text);
+  // Grain. Clusters and quiet spots drift slowly; the grains in them change
+  // with every frame of film, but hold still behind text.
+  float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)) - 0.03, 0.0, 1.0);
+  if (l > 0.0) {
+    vec2 q = mat2(0.819, 0.574, -0.574, 0.819) * p;
+    vec4 wide = soft(q / 74.0);
+    vec4 near = soft(q.yx / 17.0 + 0.37);
+    vec2 now = vec2(cos(uTime * 0.11), sin(uTime * 0.11));
+    float crowd = 0.5 + dot(0.6 * wide.xy + 0.4 * near.xy - 0.5, now);
+    float cluster = 0.45 + 1.1 * smoothstep(0.18, 0.82, crowd);
+    ivec2 spot = ivec2(gl_FragCoord.xy) + (text > 0.1 + 0.4 * (wide.z + near.z) ? ivec2(0) : uShift);
+    // Patches of no fixed shape each read the tile from a place of their own,
+    // so it does not show as a tile.
+    spot += ivec2(texelFetch(uNoise, ivec2(wide.zw * 6.0) + 11, 0).xy * float(GRAIN_SIDE));
+    vec4 grain = texelFetch(uGrain, spot & (GRAIN_SIDE - 1), 0);
+    // Fine and close in the light, larger and further apart toward its edge.
+    float fine = clamp(1.45 * pow(l, 0.72) * cluster, 0.02, 0.74);
+    float coarse = 0.26 * smoothstep(0.012, 0.07, l) * (1.0 - 0.75 * smoothstep(0.12, 0.42, l)) * cluster * cluster;
+    // The three layers of colour film do not start at quite the same light.
+    vec3 lean = 1.0 + 0.07 * vec3(1.0, -0.4, -1.0) * (grain.b * 2.0 - 1.0);
+    vec3 lit = step(vec3(grain.r), fine * lean) * (0.65 + 1.05 * grain.b * grain.b) / fine;
+    // One coarse grain in 5 is a dark one.
+    lit = mix(lit, vec3(grain.a < 0.2 ? 0.1 : 1.6 + 1.6 * grain.a), step(grain.g, coarse));
+    // Both average to 1, so the grain moves the light about and adds none.
+    lit /= 1.0 + 1.07 * coarse;
+    // Where grains are few they would shine too bright, so they carry less.
+    float strength = uGrainScale * min(1.0, l / 0.02) * min(1.0, fine / 0.24) * (1.0 - 0.8 * drawn) * (1.0 - 0.6 * text) * uIn;
+    // In light, near enough: a square and its root.
+    page = sqrt(page * page * mix(vec3(1.0), lit, strength));
+  }
+  // No grain behind text is lighter than its contrast allows.
+  float peak = dot(pow(max(page, 0.0), vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
+  page *= mix(1.0, pow(min(1.0, 0.018 / max(peak, 1e-6)), 1.0 / 2.2), text);
+  // The dark has no grain to hide the steps between two shades: a still
+  // dither of one step does, too faint to see.
+  page += (texelFetch(uNoise, ivec2(gl_FragCoord.xy) & (NOISE_SIDE - 1), 0).rgb - 0.5) * 1.6 / 255.0;
   color = vec4(clamp(page, 0.0, 1.0), 1.0);
 }`
 
@@ -276,6 +333,7 @@ export class Film {
   private programs: Record<"star" | "down" | "up" | "page", Program>
   private mesh: { array: WebGLVertexArrayObject; count: number }
   private grain: WebGLTexture
+  private noise: WebGLTexture
   private atlas: WebGLTexture
   private half: boolean
   private star!: Target
@@ -289,12 +347,24 @@ export class Film {
   private width = 0
   private height = 0
   private dpr = 1
+  private grained = false
+  /** Screen pixels to one side of a pixel of the film. */
+  private coarse = 1
+  private beat = 0
+  private late = 0
   private cell = { width: 8, height: 12 }
   private view: View = "home"
   private shot: Shot | null = null
   private offset: [number, number] = [0, 0]
   private home = 1
+  private text = 0
+  /** The speed of each part of the shot, and of `home`. */
+  private speed = { x: 0, y: 0, size: 0, light: 0, home: 0 }
   private motion = true
+  /** 1 while the star may stand turned, 0 for the still. */
+  private sway = 1
+  /** How far the colours are behind the clock, after a pause. */
+  private behind = 0
   private raf = 0
   private last = 0
   private time = 0
@@ -306,11 +376,11 @@ export class Film {
   private angle = 2.5
   private aim: number | null = null
   private drag: { at: Vec3; t: number; id: number } | null = null
-  /** A flat grey under the grain, to calibrate it against film.py. */
-  flat = 0
   /** A fixed place on the loop of colours, for reduced motion and pictures. */
   pinned: number | null = null
   private palette!: Palette
+  /** How much of the light the grain carries, 0 to 1. */
+  strength = GRAIN.strength
   /** How far the screen saver has carried the star, in CSS pixels. */
   carried: (() => readonly [number, number]) | null = null
   /** Called after each frame, for layers that copy a part of it. */
@@ -335,22 +405,28 @@ export class Film {
       up: this.program(SCREEN_VERTEX, UP_FRAGMENT),
       page: this.program(
         SCREEN_VERTEX,
-        PAGE_FRAGMENT.replaceAll("TILE", TILE.toFixed(1))
+        PAGE_FRAGMENT.replaceAll("GRAIN_SIDE", `${GRAIN_SIDE}`).replaceAll(
+          "NOISE_SIDE",
+          `${NOISE_SIDE}`
+        )
       ),
     }
     this.mesh = this.build()
-    this.grain = this.texture(gl.LINEAR, gl.REPEAT)
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    this.grain = this.texture(gl.NEAREST, gl.REPEAT)
+    this.noise = this.texture(gl.LINEAR, gl.REPEAT)
     gl.texImage2D(
       gl.TEXTURE_2D,
       0,
-      gl.R8,
-      TILE * TILE_SCALE,
-      TILE * TILE_SCALE,
+      gl.RGBA8,
+      NOISE_SIDE,
+      NOISE_SIDE,
       0,
-      gl.RED,
+      gl.RGBA,
       gl.UNSIGNED_BYTE,
-      grainTile()
+      Uint8Array.from(
+        { length: NOISE_SIDE ** 2 * 4 },
+        () => Math.random() * 256
+      )
     )
     this.atlas = this.texture(gl.LINEAR, gl.CLAMP_TO_EDGE)
     canvas.addEventListener("pointerdown", this.onDown)
@@ -367,13 +443,32 @@ export class Film {
     this.start()
   }
 
-  /** Without motion the colours stay on the set nearest to now. */
-  setMotion(motion: boolean) {
-    this.motion = motion
-    this.pinned = motion
-      ? null
-      : (this.pinned ?? Math.round(placeAt(Date.now())))
+  /**
+   * Without motion the colours stay on the set nearest to now. Held, the
+   * picture stops as it is, and goes on from there.
+   */
+  setMotion(motion: Motion) {
+    this.motion = motion === "on"
+    if (motion === "none") {
+      this.sway = 0
+      this.pinned ??= Math.round(placeAt(Date.now()))
+    } else {
+      this.sway = 1
+      const now = this.place()
+      if (motion === "held") this.pinned = now
+      else if (this.pinned !== null) {
+        // The clock went on without it: catch up the shorter way round.
+        const gap = now - placeAt(Date.now())
+        this.behind = gap - SETS * Math.round(gap / SETS)
+        this.pinned = null
+      }
+    }
     this.start()
+  }
+
+  /** Where the colours are on their loop. */
+  private place() {
+    return this.pinned ?? placeAt(Date.now()) + this.behind
   }
 
   resize() {
@@ -382,7 +477,12 @@ export class Film {
     this.width = width
     this.height = height
     // Characters need every pixel; a soft picture does not.
-    this.dpr = Math.min(window.devicePixelRatio || 1, 2)
+    // One pixel of the film is one of the screen's, or 2 by 2 of them on a
+    // weak GPU: anything between would blur the grain.
+    const dpr = (window.devicePixelRatio || 1) / this.coarse
+    this.canvas.style.imageRendering = this.coarse > 1 ? "pixelated" : ""
+    if (dpr !== this.dpr || !this.grained) this.scatter(dpr)
+    this.dpr = dpr
     this.canvas.width = Math.round(width * this.dpr)
     this.canvas.height = Math.round(height * this.dpr)
     const { gl } = this
@@ -429,6 +529,24 @@ export class Film {
     this.start()
   }
 
+  /** Lay the grain, sized for this screen's pixels. */
+  private scatter(dpr: number) {
+    const { gl } = this
+    gl.bindTexture(gl.TEXTURE_2D, this.grain)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA8,
+      GRAIN_SIDE,
+      GRAIN_SIDE,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      grainTile(dpr)
+    )
+    this.grained = true
+  }
+
   /** Draw the glyphs again, once the page's font is in. */
   drawAtlas() {
     const { gl } = this
@@ -451,7 +569,7 @@ export class Film {
 
   start() {
     cancelAnimationFrame(this.raf)
-    this.last = performance.now()
+    this.last = this.beat = performance.now()
     this.raf = requestAnimationFrame(this.tick)
   }
 
@@ -476,8 +594,19 @@ export class Film {
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick)
     if (!this.width) return
+    this.late = now - this.beat > LATE ? this.late + 1 : 0
+    this.beat = now
+    if (this.late > PATIENCE && this.coarse === 1 && this.dpr >= 2) {
+      this.coarse = 2
+      this.resize()
+      return
+    }
     const want = this.want()
-    const moving = !this.shot || far(this.shot, want) || this.shown < 1
+    const moving =
+      !this.shot ||
+      far(this.shot, want) ||
+      Math.abs(this.speed.x) + Math.abs(this.speed.y) > 2e-3 ||
+      this.shown < 1
     const frame = Math.floor((now / 1000) * GRAIN.fps)
     // The star sways at film rate too, and follows a hand at the screen's.
     const [away, down] = this.carried?.() ?? [0, 0]
@@ -485,7 +614,7 @@ export class Film {
       !!this.drag || Math.hypot(...this.spin) > 1e-2 || !!away || !!down
     if (this.motion && !moving && !held && now - this.last < 1000 / FPS - 4)
       return
-    // Away from the home only the grain and the fog move, at film rate.
+    // Away from the home the star turns at film rate, with the grain.
     if (
       this.motion &&
       this.view !== "home" &&
@@ -501,20 +630,37 @@ export class Film {
     this.last = now
     if (frame !== this.grainFrame && this.motion) {
       this.grainFrame = frame
-      this.shift = [Math.random(), Math.random()]
+      this.shift = [Math.random(), Math.random()].map((v) =>
+        Math.floor(v * GRAIN_SIDE)
+      ) as [number, number]
     }
-    const ease = this.motion ? 1 - Math.exp(-3.2 * dt) : 1
+    const home = this.view === "home" ? 1 : 0
     // The first frame is already the page's own, not on its way from home.
     if (!this.shot) {
       this.shot = { ...want }
-      this.home = this.view === "home" ? 1 : 0
+      this.home = home
+      this.text = 1 - home
     }
     this.offset = [away, down]
-    for (const key of ["x", "y", "size", "light"] as const)
-      this.shot[key] += (want[key] - this.shot[key]) * ease
-    this.home += ((this.view === "home" ? 1 : 0) - this.home) * ease
+    if (this.motion) {
+      const { shot, speed } = this
+      for (const key of ["x", "y", "size", "light"] as const)
+        [shot[key], speed[key]] = follow(shot[key], speed[key], want[key], dt)
+      const [to, rate] = follow(this.home, speed.home, home, dt)
+      this.home = Math.min(1, Math.max(0, to))
+      speed.home = rate
+      // Text is there at once, so its shade is too: the star passes under it.
+      this.text += (1 - home - this.text) * (1 - Math.exp(-30 * dt))
+    } else {
+      this.shot = { ...want }
+      this.home = home
+      this.text = 1 - home
+    }
     this.shown = this.motion ? Math.min(1, this.shown + gone / 0.9) : 1
-    if (this.motion) this.time += dt
+    if (this.motion) {
+      this.time += dt
+      this.behind *= Math.exp(-0.7 * dt)
+    }
     const rate = Math.hypot(...this.spin)
     if (!this.drag) {
       if (rate > 1e-4)
@@ -553,9 +699,9 @@ export class Film {
       (0.5 + shot.x) * width + this.offset[0],
       (0.5 + shot.y) * height + this.offset[1],
     ] as const
-    this.palette = paletteAt(this.pinned ?? placeAt(Date.now()))
+    this.palette = paletteAt(this.place())
     const size = (Math.min(width, height) * shot.size) / 2
-    const sway = this.motion ? 1 : 0
+    const { sway } = this
     const turn = times(
       this.turn,
       times(
@@ -634,29 +780,24 @@ export class Film {
     this.sample(2, this.up[3]!.texture, u("uFar"))
     this.sample(3, this.grain, u("uGrain"))
     this.sample(4, this.atlas, u("uAtlas"))
+    this.sample(5, this.down[2]!.texture, u("uBody"))
+    this.sample(6, this.noise, u("uNoise"))
     gl.uniform2f(u("uSize"), width, height)
     gl.uniform2f(u("uCell"), this.cell.width, this.cell.height)
     gl.uniform4f(u("uShot"), middle[0], middle[1], size, shot.light)
     gl.uniform2f(u("uAxis"), ...axis)
     const shown = this.shown
     gl.uniform1f(u("uIn"), shown * shown * (3 - 2 * shown))
-    gl.uniform2f(u("uShift"), ...this.shift)
-    gl.uniform1f(u("uGrainScale"), GRAIN.strength)
-    gl.uniform1f(
-      u("uGrainSize"),
-      width < 640 ? GRAIN.size.phone : GRAIN.size.screen
-    )
+    gl.uniform2i(u("uShift"), ...this.shift)
+    gl.uniform1f(u("uTime"), this.time)
+    gl.uniform1f(u("uGrainScale"), this.strength)
     gl.uniform1f(u("uHome"), this.home)
+    gl.uniform1f(u("uText"), this.text)
     this.paint(u)
     const { fill } = this.palette
     gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
-    gl.uniform1f(u("uFlat"), this.flat)
-    // The column's three widths (lib/layout.ts); a phone's fills the screen,
-    // and its shots are dimmer already.
-    gl.uniform1f(
-      u("uColumn"),
-      width < 640 ? 0 : width < 1024 ? 288 : width < 1536 ? 384 : 512
-    )
+    // A phone's column fills the screen.
+    gl.uniform1f(u("uColumn"), width < 640 ? 0 : columnOf(width))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.onDraw?.()
   }
@@ -781,21 +922,41 @@ export class Film {
     cancelAnimationFrame(this.raf)
     this.shot = { ...this.want() }
     this.home = this.view === "home" ? 1 : 0
+    this.text = 1 - this.home
     this.shown = 1
     this.time = time
     this.pinned = place
     this.turn = [0, 0, 0, 1]
     this.angle = 2.5
-    this.shift = [0.3, 0.7]
-    const { motion } = this
-    this.motion = motion && !front
+    this.shift = [154, 358]
+    const { sway } = this
+    if (front) this.sway = 0
     this.draw()
-    this.motion = motion
+    this.sway = sway
   }
 
   /** The shot this page asks for. */
   private want(): Shot {
-    return SHOTS[this.view][this.width > this.height ? "wide" : "tall"]
+    const { view, width, height } = this
+    if (view === "home")
+      return {
+        x: 0,
+        y: 0,
+        size: width > height ? HOME.wide : HOME.tall,
+        light: 1,
+      }
+    const { side, y } = ASIDE[view]
+    // Half of it shows where the margin has room; a narrow margin pushes it
+    // out until it clears the text.
+    const half = (Math.min(width, height) * ASIDE_SIZE) / 2
+    const margin = width / 2 - columnOf(width)
+    const out = Math.max(0, half * 1.05 - margin)
+    return {
+      x: side * (0.5 + out / width),
+      y,
+      size: ASIDE_SIZE,
+      light: ASIDE_LIGHT,
+    }
   }
 
   /** The part of the page the star covers; the screen saver bounces it. */
@@ -899,6 +1060,21 @@ function far(a: Shot, b: Shot) {
   )
 }
 
+/**
+ * One step of a critically damped spring from `at`, moving at `speed`, to
+ * `goal`. It is the exact motion, so a slow frame lands where many quick ones
+ * would.
+ */
+function follow(at: number, speed: number, goal: number, dt: number) {
+  const gap = at - goal
+  const push = speed + PULL * gap
+  const fade = Math.exp(-PULL * dt)
+  return [
+    goal + (gap + push * dt) * fade,
+    (speed - PULL * push * dt) * fade,
+  ] as const
+}
+
 function toward(x: number, y: number, z: number): Vec3 {
   const length = Math.hypot(x, y, z)
   return [x / length, y / length, z / length]
@@ -936,43 +1112,4 @@ function toMatrix([x, y, z, w]: Turn) {
     2 * (y * z - x * w),
     1 - 2 * (x * x + y * y),
   ])
-}
-
-/**
- * Film grain as a tile that repeats: noise blurred until its clumps are
- * about 2 CSS pixels wide, one sigma to 40 steps.
- */
-function grainTile() {
-  const side = TILE * TILE_SCALE
-  const sigma = 0.88 * TILE_SCALE
-  const reach = 6
-  const kernel = Array.from({ length: reach * 2 + 1 }, (_, i) =>
-    Math.exp(-((i - reach) ** 2) / (2 * sigma * sigma))
-  )
-  let from = new Float32Array(side * side)
-  for (let i = 0; i < from.length; i++)
-    from[i] = Math.random() + Math.random() + Math.random() - 1.5
-  for (const down of [false, true]) {
-    const to = new Float32Array(from.length)
-    for (let y = 0; y < side; y++)
-      for (let x = 0; x < side; x++) {
-        let sum = 0
-        for (let k = 0; k < kernel.length; k++) {
-          const o = k - reach
-          sum +=
-            kernel[k]! *
-            (down
-              ? from[((y + o + side) % side) * side + x]!
-              : from[y * side + ((x + o + side) % side)]!)
-        }
-        to[y * side + x] = sum
-      }
-    from = to
-  }
-  let power = 0
-  for (const v of from) power += v * v
-  const scale = 40 / Math.sqrt(power / from.length)
-  return Uint8Array.from(from, (v) =>
-    Math.max(0, Math.min(255, Math.round(127.5 + v * scale)))
-  )
 }

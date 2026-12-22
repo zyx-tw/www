@@ -15,7 +15,7 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   return (
     <span>
       {text.slice(0, at)}
-      <mark className="bg-(--mark)/20 text-(--mark)">{mark}</mark>
+      <mark className="bg-(--mark)/10 text-(--mark)">{mark}</mark>
       {text.slice(at + mark.length)}
     </span>
   )

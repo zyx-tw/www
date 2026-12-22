@@ -464,7 +464,7 @@ export function StarMap({
                 )}
               >
                 <span aria-hidden>{current ? "●" : "○"} </span>
-                <span className={cn(current && "bg-(--mark)/20")}>
+                <span className={cn(current && "bg-(--mark)/10")}>
                   {MAP.depths[value - 1]}
                 </span>
               </button>
@@ -485,7 +485,7 @@ export function StarMap({
             <p className="font-medium text-balance">
               {system ? (
                 <>
-                  <span className="bg-(--mark)/20 text-(--mark)">
+                  <span className="bg-(--mark)/10 text-(--mark)">
                     {system.name}
                   </span>{" "}
                   {system.line}

@@ -9,6 +9,7 @@ import {
   CornerTip,
   useColumnUnderCorners,
 } from "@/components/corners"
+import { FilmPause } from "@/components/film-pause"
 import { fillsViewport } from "@/components/site-header"
 import { enterFooter } from "@/lib/layout"
 import { PAGES } from "@/lib/site"
@@ -18,7 +19,8 @@ const LEGAL = PAGES.filter(
 )
 
 /**
- * The bottom corners on every page: Privacy and Terms at the bottom left,
+ * The bottom corners on every page: Privacy, Terms and the film's pause at
+ * the bottom left,
  * the copyright at the bottom right, in the header's link style, each with
  * a tip like the nav's. They follow the header: where the column clears
  * the corners (wide screens) or the page fills the viewport, they stay
@@ -44,6 +46,7 @@ export function SiteFooter() {
               </Link>
             </CornerTip>
           ))}
+          <FilmPause />
         </>
       }
     />

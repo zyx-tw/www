@@ -44,7 +44,7 @@ export function DialFigure({
           onChange={(event) => setActive(Number(event.target.value))}
           className="h-10 w-40 cursor-pointer accent-(--mark)"
         />
-        <span className="bg-(--mark)/20 text-(--mark) tabular-nums">
+        <span className="bg-(--mark)/10 text-(--mark) tabular-nums">
           {stop.label}
         </span>
       </div>

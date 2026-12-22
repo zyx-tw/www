@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
 import { useScreensaver } from "@/components/ui/screensaver"
+import { usePaused } from "@/hooks/use-paused"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
-import type { Film, View } from "@/lib/film"
+import type { Film, Motion, View } from "@/lib/film"
 
 function viewOf(pathname: string): View {
   if (pathname === "/") return "home"
@@ -28,7 +29,12 @@ export function FilmLayer() {
   const filmRef = useRef<Film | null>(null)
   const [missing, setMissing] = useState(false)
   const reducedMotion = useReducedMotion()
-  const latest = useRef({ pathname, reducedMotion })
+  const paused = usePaused()
+  const motion: Motion = reducedMotion ? "none" : paused ? "held" : "on"
+  const latest = useRef<{ pathname: string; motion: Motion }>({
+    pathname,
+    motion,
+  })
   // A minute without input on the home: the corners fade, and the star
   // drifts off the middle and bounces off the edges. The canvas stays, as it
   // is the page's light too; an empty element takes the moves for the star.
@@ -77,7 +83,7 @@ export function FilmLayer() {
               ...([0, 0, canvas.width, h] as const)
             )
           }
-          film.setMotion(!latest.current.reducedMotion)
+          film.setMotion(latest.current.motion)
           film.setView(viewOf(latest.current.pathname))
           film.resize()
           resize.observe(canvas)
@@ -107,10 +113,10 @@ export function FilmLayer() {
   }, [])
 
   useEffect(() => {
-    latest.current = { pathname, reducedMotion }
-    filmRef.current?.setMotion(!reducedMotion)
+    latest.current = { pathname, motion }
+    filmRef.current?.setMotion(motion)
     filmRef.current?.setView(viewOf(pathname))
-  }, [pathname, reducedMotion])
+  }, [pathname, motion])
 
   if (missing) return null
   return (

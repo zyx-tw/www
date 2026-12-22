@@ -61,7 +61,7 @@ export function LessonFigure({
               )}
             >
               <span aria-hidden>{current ? "●" : "○"} </span>
-              <span className={cn(current && "bg-(--mark)/20")}>{label}</span>
+              <span className={cn(current && "bg-(--mark)/10")}>{label}</span>
             </button>
           )
         })}
