@@ -82,6 +82,7 @@ export function ProjectDemo({
                   <Button
                     variant={current ? "default" : "outline"}
                     aria-current={current ? "step" : undefined}
+                    className="**:data-[slot=frame-edges]:opacity-60"
                     onClick={() => {
                       setPicked(true)
                       setActive(index)
