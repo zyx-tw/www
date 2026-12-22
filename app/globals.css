@@ -3,8 +3,8 @@
 /*
  * www.zyx.tw is black, one theme only: #000 under off-white text (#ededed,
  * softer than pure white for long reading). The gutter (20px on a phone, 32px
- * from lg up) and the text rhythm come from ui.zyx.tw's layout. The `dark` class on <html> (layout.tsx)
- * gives the home mark its bright colors and its glow.
+ * from lg up) and the text rhythm come from ui.zyx.tw's layout. The `dark`
+ * class is on <html> (layout.tsx).
  */
 :root {
   --background: #000;
@@ -78,4 +78,55 @@
  */
 [data-slot="card-stage"] {
   background: #1c1c1c;
+}
+
+/*
+ * No scrollbar: nothing can be drawn in the strip a page keeps for one, so
+ * the film would stop short of the right edge. The page scrolls as before,
+ * and the column stays put whether a page scrolls or not.
+ */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * The film behind every page (components/film-layer.tsx), in place of a solid
+ * band under the top corners.
+ */
+[data-slot="film"] {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  width: 100%;
+  height: 100%;
+  background: var(--background);
+  touch-action: pinch-zoom;
+}
+/* The home has nothing over the film, so it takes the pointer there. */
+[data-slot="film"][data-home] {
+  z-index: 0;
+}
+[data-slot="film"][data-over] {
+  cursor: grab;
+}
+[data-slot="film"][data-dragging] {
+  cursor: grabbing;
+}
+[data-slot="film-band"] {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  height: calc(var(--gutter) * 2 + 1.5rem);
+  pointer-events: none;
+  mask-image: linear-gradient(#000 80%, transparent);
+}
+body:has([data-slot="film"])
+  header[data-slot="corner-band"]
+  > [aria-hidden="true"] {
+  display: none;
 }
