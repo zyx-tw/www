@@ -33,6 +33,8 @@ const COARSE = 2
 const FPS = 24
 const RAMP = " .:-=+*#%@"
 const LEVELS = 7
+/** Texels to one side of the page's random numbers. */
+const NOISE_SIDE = 128
 /** This many frames in a row over `LATE` ms, and a weak GPU draws half the pixels. */
 const PATIENCE = 24
 const LATE = 45
@@ -200,7 +202,9 @@ in vec2 vUv;
 uniform sampler2D uStar;
 uniform sampler2D uGlow;  // the star's light, spread near
 uniform sampler2D uFar;   // and spread wide
+uniform sampler2D uBody;   // the star itself, soft
 uniform sampler2D uGrain;
+uniform sampler2D uNoise;  // even random numbers
 uniform sampler2D uAtlas;
 uniform vec2 uSize;       // the page in CSS pixels
 uniform vec2 uCell;
@@ -215,6 +219,14 @@ uniform float uText;       // 1 where the page has text over the film
 uniform vec3 uTint;        // the dark of the page, from the colours
 uniform float uColumn;     // half the text column, 0 where there is none
 out vec4 color;
+
+// Four smooth noises at once, one blob to a unit.
+vec4 soft(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = p - i;
+  f = f * f * (3.0 - 2.0 * f);
+  return texture(uNoise, (i + f + 0.5) / float(NOISE_SIDE));
+}
 
 void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSize;
@@ -244,17 +256,8 @@ void main() {
   vec2 mid = (at + 0.5) * uCell / uSize;
   vec4 cell = texture(uStar, vec2(mid.x, 1.0 - mid.y));
   float drawn = 0.0;
-  // The body under the letters is one surface: its light runs from the middle
-  // of a cell to the next, so no cell shows as a box.
-  vec2 from = p / uCell - 0.5;
-  vec2 part = fract(from);
-  vec4 body = vec4(0.0);
-  for (int i = 0; i < 4; i++) {
-    vec2 step_ = vec2(i & 1, i >> 1);
-    vec2 c = (floor(from) + step_ + 0.5) * uCell / uSize;
-    vec2 w = mix(1.0 - part, part, step_);
-    body += texture(uStar, vec2(c.x, 1.0 - c.y)) * w.x * w.y;
-  }
+  // The body under the letters is one surface, so no cell shows as a box.
+  vec4 body = texture(uBody, vUv);
   page = over(page * (1.0 - 0.2 * body.a), body.rgb * 0.20 * uIn);
   if (cell.a > 0.5) {
     float lum = dot(cell.rgb, vec3(0.30, 0.59, 0.11));
@@ -275,32 +278,39 @@ void main() {
   // Grain. Clusters and quiet spots drift slowly; the grains in them change
   // with every frame of film, but hold still behind text.
   float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)) - 0.03, 0.0, 1.0);
-  vec2 q = mat2(0.819, 0.574, -0.574, 0.819) * p;
-  float wide = vnoise(vec3(q / 74.0, uTime * 0.09));
-  float near = vnoise(vec3(q.yx / 17.0, uTime * 0.13 + 9.0));
-  float cluster = 0.45 + 1.1 * smoothstep(0.15, 0.85, 0.55 * wide + 0.45 * near);
-  ivec2 spot = ivec2(gl_FragCoord.xy) + (text > 0.5 ? ivec2(0) : uShift);
-  // Patches of no fixed shape each read the tile from a place of their own,
-  // so it does not show as a tile.
-  ivec3 patch_ = ivec3(vec3(vnoise(vec3(q / 47.0, 3.0)), vnoise(vec3(q / 61.0, 7.0)), 0.0) * 5.0);
-  spot += ivec2(vec2(hash3(patch_), hash3(patch_ + 9)) * float(GRAIN_SIDE));
-  vec4 grain = texelFetch(uGrain, spot & (GRAIN_SIDE - 1), 0);
-  // Fine and close in the light, larger and further apart toward its edge.
-  float fine = clamp(1.45 * pow(l, 0.72) * cluster, 0.02, 0.74);
-  float coarse = 0.26 * smoothstep(0.012, 0.07, l) * (1.0 - 0.75 * smoothstep(0.12, 0.42, l)) * cluster * cluster;
-  // The three layers of colour film do not start at quite the same light.
-  vec3 lean = 1.0 + 0.07 * vec3(1.0, -0.4, -1.0) * (grain.b * 2.0 - 1.0);
-  vec3 lit = step(vec3(grain.r), fine * lean) * (0.65 + 1.05 * grain.b * grain.b) / fine;
-  // One coarse grain in 5 is a dark one.
-  lit = mix(lit, vec3(grain.a < 0.2 ? 0.1 : 1.6 + 1.6 * grain.a), step(grain.g, coarse));
-  // Both average to 1, so the grain moves the light about and adds none.
-  lit /= 1.0 + 1.07 * coarse;
-  // Where grains are few they would shine too bright, so they carry less.
-  float strength = uGrainScale * min(1.0, fine / 0.24) * (1.0 - 0.8 * drawn) * (1.0 - 0.6 * text) * uIn;
-  page = pow(pow(max(page, 0.0), vec3(2.2)) * mix(vec3(1.0), lit, strength), vec3(1.0 / 2.2));
+  if (l > 0.0) {
+    vec2 q = mat2(0.819, 0.574, -0.574, 0.819) * p;
+    vec4 wide = soft(q / 74.0);
+    vec4 near = soft(q.yx / 17.0 + 0.37);
+    vec2 now = vec2(cos(uTime * 0.11), sin(uTime * 0.11));
+    float crowd = 0.5 + dot(0.6 * wide.xy + 0.4 * near.xy - 0.5, now);
+    float cluster = 0.45 + 1.1 * smoothstep(0.18, 0.82, crowd);
+    ivec2 spot = ivec2(gl_FragCoord.xy) + (text > 0.1 + 0.4 * (wide.z + near.z) ? ivec2(0) : uShift);
+    // Patches of no fixed shape each read the tile from a place of their own,
+    // so it does not show as a tile.
+    spot += ivec2(texelFetch(uNoise, ivec2(wide.zw * 6.0) + 11, 0).xy * float(GRAIN_SIDE));
+    vec4 grain = texelFetch(uGrain, spot & (GRAIN_SIDE - 1), 0);
+    // Fine and close in the light, larger and further apart toward its edge.
+    float fine = clamp(1.45 * pow(l, 0.72) * cluster, 0.02, 0.74);
+    float coarse = 0.26 * smoothstep(0.012, 0.07, l) * (1.0 - 0.75 * smoothstep(0.12, 0.42, l)) * cluster * cluster;
+    // The three layers of colour film do not start at quite the same light.
+    vec3 lean = 1.0 + 0.07 * vec3(1.0, -0.4, -1.0) * (grain.b * 2.0 - 1.0);
+    vec3 lit = step(vec3(grain.r), fine * lean) * (0.65 + 1.05 * grain.b * grain.b) / fine;
+    // One coarse grain in 5 is a dark one.
+    lit = mix(lit, vec3(grain.a < 0.2 ? 0.1 : 1.6 + 1.6 * grain.a), step(grain.g, coarse));
+    // Both average to 1, so the grain moves the light about and adds none.
+    lit /= 1.0 + 1.07 * coarse;
+    // Where grains are few they would shine too bright, so they carry less.
+    float strength = uGrainScale * min(1.0, l / 0.02) * min(1.0, fine / 0.24) * (1.0 - 0.8 * drawn) * (1.0 - 0.6 * text) * uIn;
+    // In light, near enough: a square and its root.
+    page = sqrt(page * page * mix(vec3(1.0), lit, strength));
+  }
   // No grain behind text is lighter than its contrast allows.
   float peak = dot(pow(max(page, 0.0), vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
   page *= mix(1.0, pow(min(1.0, 0.021 / max(peak, 1e-6)), 1.0 / 2.2), text);
+  // The dark has no grain to hide the steps between two shades: a still
+  // dither of one step does, too faint to see.
+  page += (texelFetch(uNoise, ivec2(gl_FragCoord.xy) & (NOISE_SIDE - 1), 0).rgb - 0.5) * 1.6 / 255.0;
   color = vec4(clamp(page, 0.0, 1.0), 1.0);
 }`
 
@@ -323,6 +333,7 @@ export class Film {
   private programs: Record<"star" | "down" | "up" | "page", Program>
   private mesh: { array: WebGLVertexArrayObject; count: number }
   private grain: WebGLTexture
+  private noise: WebGLTexture
   private atlas: WebGLTexture
   private half: boolean
   private star!: Target
@@ -394,12 +405,29 @@ export class Film {
       up: this.program(SCREEN_VERTEX, UP_FRAGMENT),
       page: this.program(
         SCREEN_VERTEX,
-        PAGE_FRAGMENT.replaceAll("GRAIN_SIDE", `${GRAIN_SIDE}`)
+        PAGE_FRAGMENT.replaceAll("GRAIN_SIDE", `${GRAIN_SIDE}`).replaceAll(
+          "NOISE_SIDE",
+          `${NOISE_SIDE}`
+        )
       ),
     }
     this.mesh = this.build()
     this.grain = this.texture(gl.NEAREST, gl.REPEAT)
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+    this.noise = this.texture(gl.LINEAR, gl.REPEAT)
+    gl.texImage2D(
+      gl.TEXTURE_2D,
+      0,
+      gl.RGBA8,
+      NOISE_SIDE,
+      NOISE_SIDE,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      Uint8Array.from(
+        { length: NOISE_SIDE ** 2 * 4 },
+        () => Math.random() * 256
+      )
+    )
     this.atlas = this.texture(gl.LINEAR, gl.CLAMP_TO_EDGE)
     canvas.addEventListener("pointerdown", this.onDown)
     canvas.addEventListener("pointermove", this.onMove)
@@ -752,6 +780,8 @@ export class Film {
     this.sample(2, this.up[3]!.texture, u("uFar"))
     this.sample(3, this.grain, u("uGrain"))
     this.sample(4, this.atlas, u("uAtlas"))
+    this.sample(5, this.down[2]!.texture, u("uBody"))
+    this.sample(6, this.noise, u("uNoise"))
     gl.uniform2f(u("uSize"), width, height)
     gl.uniform2f(u("uCell"), this.cell.width, this.cell.height)
     gl.uniform4f(u("uShot"), middle[0], middle[1], size, shot.light)
