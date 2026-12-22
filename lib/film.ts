@@ -653,7 +653,7 @@ export class Film {
     gl.uniform1f(u("uFlat"), this.flat)
     // The column's two widths (lib/layout.ts); a phone's fills the screen,
     // and its shots are dimmer already.
-    gl.uniform1f(u("uColumn"), width < 640 ? 0 : width < 1024 ? 288 : 416)
+    gl.uniform1f(u("uColumn"), width < 640 ? 0 : width < 1024 ? 288 : 410)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.onDraw?.()
   }

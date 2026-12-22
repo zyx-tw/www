@@ -157,6 +157,8 @@ const pageRules = [
 // picture and its text (--lead), and parts (--block). A file joins this list
 // when it is moved onto them; the room inside a control or a box is its own.
 const stepped = new Set([
+  "app/not-found.tsx",
+  "app/site/page.tsx",
   "app/work/page.tsx",
   "app/work/[slug]/page.tsx",
   "app/info/page.tsx",

@@ -20,8 +20,17 @@ const { chromium } = createRequire(
 )("playwright-core")
 
 const [base = "http://localhost:3000", only] = process.argv.slice(2)
-const PAGES = ["/work/carrel", "/work/golem", "/info", "/privacy"]
-const WIDTHS = [2560, 1900, 1440, 1280, 768, 390]
+const PAGES = [
+  "/work/carrel",
+  "/work/golem",
+  "/work",
+  "/info",
+  "/privacy",
+  "/terms",
+  "/site",
+  "/no-such-page",
+]
+const WIDTHS = [2560, 1440, 768, 390, 320]
 const SCALE = {
   phone: { size: 17, line: 28 },
   desk: { size: 18, line: 30, least: 60, most: 70 },
@@ -43,7 +52,9 @@ function layout(scale) {
   const demo = main.querySelector("[data-slot=project-demo]")
   const sections = [...main.querySelectorAll("section")]
   const blocks = [
-    ...main.firstElementChild.children,
+    ...[...main.children].filter(
+      (child) => child.offsetWidth > 1 && child.dataset.slot !== "project-demo"
+    ),
     ...(demo?.children ?? []),
     ...sections.flatMap((section) => [...section.children]),
   ]
@@ -139,7 +150,13 @@ async function contrast([data, found]) {
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM || undefined,
-  args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
+  // Hinting rounds each character of a headless Chromium on Linux to a whole
+  // pixel (10.8 to 11), so a line would seem to hold less than it does.
+  args: [
+    "--font-render-hinting=none",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+  ],
 })
 let failed = 0
 const report = (ok, line) => {

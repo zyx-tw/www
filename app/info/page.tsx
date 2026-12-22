@@ -212,7 +212,7 @@ export default async function InfoPage() {
       {/* Who he is, in two sentences, before the facts. */}
       <div
         className={cn(
-          "mb-(--block) flex flex-col gap-y-(--row) text-pretty",
+          "mb-(--block) flex flex-col gap-y-(--row)",
           enterRow(2)
         )}
       >

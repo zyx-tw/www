@@ -104,7 +104,7 @@ export function ProjectDemo({
                   key={src}
                   aria-hidden={index !== active}
                   className={cn(
-                    "col-start-1 row-start-1 text-pretty",
+                    "col-start-1 row-start-1",
                     index !== active && "invisible"
                   )}
                 >

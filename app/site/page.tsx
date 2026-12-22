@@ -22,9 +22,9 @@ export default function SitePage() {
     <main className={cn(column, page)}>
       <Hero
         title={<HeroTitle text={SITE.title} />}
-        subtitle={<span className="text-caption">sites {hosts.length}</span>}
+        subtitle={<span className="text-body">sites {hosts.length}</span>}
       />
-      <ul className="mt-10 flex flex-col gap-y-3">
+      <ul className="mt-(--block) flex flex-col gap-y-(--row)">
         {hosts.map(({ host, purpose }, index) => (
           <li
             key={host}

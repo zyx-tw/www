@@ -12,7 +12,7 @@
   --primary: #ededed;
   --primary-foreground: #000;
   --muted: #141414;
-  --muted-foreground: #a6a6a6;
+  --muted-foreground: #b6b6b6;
   --border: rgb(237 237 237 / 14%);
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;
@@ -21,8 +21,8 @@
 /*
  * The reading scale: the one place that sets how running text looks. Each
  * value has its source in zyx-tw/www#296; scripts/check-reading.mjs measures
- * them on the built pages. The font is monospaced, a character 0.61em wide,
- * so 18px in the 768px column (lib/layout.ts) is 70 characters a line.
+ * them on the built pages. The font is monospaced, a character 0.6em wide,
+ * so 18px in the 756px column (lib/layout.ts) is 70 characters a line.
  *
  *   text-read      17/28 on a phone, 18/30 from lg up: running text
  *   text-body      16/26: labels, controls and the small text of a drawing

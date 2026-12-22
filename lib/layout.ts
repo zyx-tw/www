@@ -1,14 +1,14 @@
 /**
- * The one column every page's content sits in: 576px wide, and 832px from lg
+ * The one column every page's content sits in: 576px wide, and 820px from lg
  * up, with the gutter the corners have (20px on a phone, 32px from lg up,
- * `--gutter`). That leaves 768px, 70 characters of running text a line, so
+ * `--gutter`). That leaves 756px, 70 characters of running text a line, so
  * text, pictures, drawings and rows all take the whole column and none sets
  * a width of its own (scripts/check-reading.mjs measures it). The nav and the
  * other links sit in the viewport's corners instead (corners.tsx). Width
  * changes between breakpoints ease over 300ms (`transition-column`).
  */
 export const column =
-  "mx-auto w-full max-w-xl px-(--gutter) motion-safe:transition-column lg:max-w-208"
+  "mx-auto w-full max-w-xl px-(--gutter) motion-safe:transition-column lg:max-w-205"
 
 /**
  * A page's space for the fixed corners: the title starts 120px down, and the
@@ -17,7 +17,7 @@ export const column =
  * Space a page's parts with the rhythm tokens: `gap-y-(--row)` between rows,
  * `mt-(--lead)` under a heading, `mt-(--block)` between blocks.
  */
-export const page = "pt-44 pb-36 text-read text-reading"
+export const page = "pt-44 pb-36 text-read text-pretty text-reading"
 
 /**
  * Enter fade (tw-animate-css): opacity 0 to 1 over 300ms ease-out, filled

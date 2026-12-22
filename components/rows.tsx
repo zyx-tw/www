@@ -21,7 +21,7 @@ export function Rows({
       {rows.map(({ label, value, href }) => (
         <div key={label + value} className="flex gap-x-5 max-sm:flex-col">
           <dt className="w-32 shrink-0 text-muted-foreground">{label}</dt>
-          <dd className="min-w-0 text-pretty break-words">
+          <dd className="min-w-0 break-words">
             {!href ? (
               value
             ) : href.startsWith("/") ? (

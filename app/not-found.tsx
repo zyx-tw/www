@@ -10,8 +10,8 @@ import { systemPath, systems } from "@/lib/map"
 import { PAGES, WRITING_ENABLED } from "@/lib/site"
 
 // Two columns, as `ls -l` lines up its names: the path, then what it is.
-const ROW = "relative flex gap-x-5"
-const NAME = "w-36 shrink-0"
+const ROW = "relative flex gap-x-5 max-sm:flex-col"
+const NAME = "w-44 shrink-0"
 const LINK = "terminal-link after:absolute after:inset-0"
 
 /**
@@ -22,16 +22,18 @@ const LINK = "terminal-link after:absolute after:inset-0"
 export default function NotFound() {
   return (
     <main className={cn(column, page, "flex-1")}>
-      <div className={cn("pb-25", enterRow(1))}>
+      <div className={cn("pb-(--block)", enterRow(1))}>
         <Command>
           cd <RequestedPath />
         </Command>
-        <h1 className="mt-3 text-title font-medium">{NOT_FOUND.title}</h1>
-        <SignalLost className="mt-10 block h-48 w-full" />
+        <h1 className="mt-(--row) text-title font-medium text-foreground">
+          {NOT_FOUND.title}
+        </h1>
+        <SignalLost className="mt-(--lead) block h-48 w-full" />
       </div>
       <section aria-label={NOT_FOUND.lead} className={enterRow(2)}>
         <Command>ls /</Command>
-        <ul className="mt-5 flex flex-col gap-y-3">
+        <ul className="mt-(--row) flex flex-col gap-y-(--row)">
           {PAGES.map(({ path, summary }) => (
             <li key={path} className={ROW}>
               <span className={NAME}>
@@ -45,9 +47,12 @@ export default function NotFound() {
         </ul>
       </section>
       {WRITING_ENABLED && (
-        <section aria-label={MAP.title} className={cn("mt-20", enterRow(3))}>
+        <section
+          aria-label={MAP.title}
+          className={cn("mt-(--block)", enterRow(3))}
+        >
           <Command>ls /map</Command>
-          <ul lang="zh-Hant" className="mt-5 flex flex-col gap-y-3">
+          <ul lang="zh-Hant" className="mt-(--row) flex flex-col gap-y-(--row)">
             {systems.map((system) => (
               <li key={system.slug} className={ROW}>
                 <span className={NAME}>
@@ -63,13 +68,13 @@ export default function NotFound() {
       )}
       <section
         aria-labelledby="agents-heading"
-        className={cn("mt-20", enterRow(4))}
+        className={cn("mt-(--block)", enterRow(4))}
       >
         <h2 id="agents-heading" className="text-muted-foreground">
           <span aria-hidden="true"># </span>
           {NOT_FOUND.agents.toLowerCase()}
         </h2>
-        <ul className="mt-5 flex flex-col gap-y-3">
+        <ul className="mt-(--row) flex flex-col gap-y-(--row)">
           <li className={ROW}>
             <span className={NAME}>
               <a href="/llms.txt" className={LINK}>
@@ -92,7 +97,7 @@ export default function NotFound() {
           ))}
         </ul>
       </section>
-      <Command className={cn("mt-20", enterRow(5))}>
+      <Command className={cn("mt-(--block)", enterRow(5))}>
         <Cursor />
       </Command>
     </main>

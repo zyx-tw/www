@@ -115,7 +115,7 @@ function Page({
           className={cn("mt-(--block)", enterRow(4))}
         >
           <SectionTitle id="part-heading" title={PROJECT.part} />
-          <p className="mt-(--lead) text-pretty">{part}</p>
+          <p className="mt-(--lead)">{part}</p>
         </section>
       )}
 
@@ -169,7 +169,7 @@ export default async function Project({
           <>
             {project.purpose}
             {/* What is known about it, as under a note's title. */}
-            <span className="mt-(--row) flex flex-wrap gap-x-5 text-caption">
+            <span className="mt-(--row) flex flex-wrap gap-x-5 text-body">
               <span>{project.year}</span>
               {project.stack.map((name) => (
                 <span key={name}>{name}</span>
@@ -196,7 +196,7 @@ export default async function Project({
 
       <div className="mt-(--lead) flex flex-col gap-y-(--row)">
         {project.intro.map((paragraph, index) => (
-          <p key={index} className={cn("text-pretty", enterRow(4 + index))}>
+          <p key={index} className={enterRow(4 + index)}>
             {paragraph}
           </p>
         ))}
@@ -211,7 +211,7 @@ export default async function Project({
           <SectionTitle id={`section-${index}`} title={section.title} />
           <div className="mt-(--lead) flex flex-col gap-y-(--row)">
             {section.body.map((paragraph, at) => (
-              <p key={at} className="text-pretty">
+              <p key={at}>
                 {paragraph}
               </p>
             ))}

@@ -835,11 +835,11 @@
           },
           {
             "term": "Isolation",
-            "text": "Members' machines cannot reach each other unless both sides agree."
+            "text": "Members' machines stay apart unless both sides agree."
           }
         ]
       },
-      "part": "I designed Carrel, wrote most of its code and run it for the lab. On 22 December 2026 it held 71 machines for 15 people and 3 projects, on 5 servers."
+      "part": "I designed Carrel, wrote most of its code and run it for the lab. On 22 December 2026 it held 71 machines for 15 people and 3 projects."
     }
   },
   {
