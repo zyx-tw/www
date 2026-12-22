@@ -20,7 +20,8 @@ tools=$(mktemp -d)
 npm install --silent --no-audit --no-fund --prefix "$tools" playwright-core@1.56.1
 PLAYWRIGHT_DIR=$tools CHROMIUM=$(command -v google-chrome chromium | head -1) \
   node scripts/check-film.mjs "$base"
-# Every block of a project page starts and ends on the same 2 lines.
+# Text, pictures and drawings share 2 edges and the reading scale, and every
+# line of text keeps 7:1 over the film in all its colours.
 PLAYWRIGHT_DIR=$tools CHROMIUM=$(command -v google-chrome chromium | head -1) \
-  node scripts/check-column.mjs "$base"
+  node scripts/check-reading.mjs "$base"
 echo smoke ok

@@ -1,3 +1,7 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+
 import { cn } from "@/lib/utils"
 import type { Flow, FlowNode } from "@/lib/projects"
 
@@ -37,7 +41,7 @@ function Stem({ via, turn }: { via?: string; turn: number }) {
       <span className="relative mx-auto h-4 w-px">
         <Line turn={turn} className="inset-0" />
       </span>
-      <span className="px-4 py-1 text-center text-caption text-balance text-muted-foreground">
+      <span className="px-4 py-1 text-center text-body text-balance text-muted-foreground">
         {via}
       </span>
       <span className="relative mx-auto h-4 w-px">
@@ -93,8 +97,8 @@ function Branch({
 function Box({ name, text }: FlowNode) {
   return (
     <span className="flex flex-col items-center justify-center p-4 text-center text-balance max-sm:not-first:border-t max-sm:not-first:border-foreground/60 sm:rounded-control sm:border sm:border-foreground/60">
-      <span className="font-medium">{name}</span>
-      <span className="text-caption text-muted-foreground">{text}</span>
+      <span className="font-medium text-foreground">{name}</span>
+      <span className="text-body text-muted-foreground">{text}</span>
     </span>
   )
 }
@@ -102,7 +106,8 @@ function Box({ name, text }: FlowNode) {
 /**
  * How a project works, drawn from data (`how.flow` in lib/projects.json):
  * rows of boxes from the top down, up to 3 in a row, as wide as the picture
- * above it. On a phone the boxes of one row stack into one.
+ * above it. On a phone the boxes of one row stack into one. A light runs down
+ * the lines once each time the drawing comes into view.
  */
 export function FlowFigure({
   flow,
@@ -111,12 +116,26 @@ export function FlowFigure({
   flow: Flow
   className?: string
 }) {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const [lit, setLit] = useState(false)
+  useEffect(() => {
+    const root = rootRef.current
+    if (!root) return
+    const observer = new IntersectionObserver(
+      ([entry]) => setLit(Boolean(entry?.isIntersecting)),
+      { threshold: 0.6 }
+    )
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [])
   return (
     <div
+      ref={rootRef}
+      data-lit={lit || undefined}
       role="img"
       aria-label={flow.alt}
       data-slot="flow"
-      className={cn("flex w-full flex-col", className)}
+      className={cn("flex w-full flex-col", styles.flow, className)}
     >
       {flow.rows.map(({ via, boxes }, row) => {
         const above = flow.rows[row - 1]?.boxes.length ?? 0

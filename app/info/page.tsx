@@ -156,8 +156,8 @@ function Opens({
 function Row({ entry, className }: { entry: Entry; className?: string }) {
   const { when, what, note, noteLink, authors, where, href, windows } = entry
   return (
-    <li className={cn("flex gap-x-5", className)}>
-      <span className="w-28 shrink-0 text-caption leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
+    <li className={cn("flex gap-x-5 max-sm:flex-col", className)}>
+      <span className="w-32 shrink-0 text-body leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums">
         {when}
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-x-5 sm:flex-row sm:justify-between">
@@ -207,12 +207,12 @@ export default async function InfoPage() {
 
   return (
     <main className={cn(column, page, "flex-1")}>
-      <Hero title={<HeroTitle text={HOME.title} />} className="pb-10" />
+      <Hero title={<HeroTitle text={HOME.title} />} className="pb-(--lead)" />
 
       {/* Who he is, in two sentences, before the facts. */}
       <div
         className={cn(
-          "max-w-measure mb-(--block) flex flex-col gap-y-(--row) text-pretty",
+          "mb-(--block) flex flex-col gap-y-(--row) text-pretty",
           enterRow(2)
         )}
       >
@@ -234,7 +234,7 @@ export default async function InfoPage() {
             key={label}
             className={cn("flex gap-x-5", enterRow(FIRST_FACT_ROW + index))}
           >
-            <dt className="w-28 shrink-0 text-muted-foreground">{label}</dt>
+            <dt className="w-32 shrink-0 text-muted-foreground">{label}</dt>
             <dd>
               {open ? (
                 <OpenWindow open={open} className={LINK}>
@@ -252,7 +252,7 @@ export default async function InfoPage() {
             enterRow(FIRST_FACT_ROW + PAGE_FACTS.length)
           )}
         >
-          <dt className="w-28 shrink-0 text-muted-foreground">Papers</dt>
+          <dt className="w-32 shrink-0 text-muted-foreground">Papers</dt>
           <dd className="flex flex-wrap gap-x-5">
             {PAPERS.map(({ label, href }) => (
               <Value key={label} text={label} href={href} />
@@ -305,7 +305,10 @@ export default async function InfoPage() {
         )
       })}
 
-      <GitLog data={status} className={cn("mt-20", enterRow(STATUS_ROW))} />
+      <GitLog
+        data={status}
+        className={cn("mt-(--block)", enterRow(STATUS_ROW))}
+      />
     </main>
   )
 }

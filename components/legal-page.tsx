@@ -15,7 +15,7 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
   return (
     <span>
       {text.slice(0, at)}
-      <mark className="bg-(--mark)/20 text-(--mark)">{mark}</mark>
+      <mark className="bg-(--mark)/20 text-foreground">{mark}</mark>
       {text.slice(at + mark.length)}
     </span>
   )
@@ -23,7 +23,7 @@ function Marked({ text, mark }: { text: string; mark?: string }) {
 
 function Paragraph({ runs }: { runs: Run[] }) {
   return (
-    <p className="mt-3">
+    <p className="mt-(--lead)">
       {runs.map(({ text, href, mark }, index) =>
         href ? (
           <a
@@ -58,11 +58,11 @@ function minutes(doc: LegalDoc) {
 /** Privacy and Terms: the title, the date of the last change, the sections. */
 export function LegalPage({ doc }: { doc: LegalDoc }) {
   return (
-    <main className={cn(column, page, "flex-1 text-body")}>
+    <main className={cn(column, page, "flex-1")}>
       <Hero
         title={<HeroTitle text={doc.title} />}
         subtitle={
-          <span className="flex flex-wrap gap-x-5 text-caption">
+          <span className="flex flex-wrap gap-x-5 text-body">
             <span>
               updated{" "}
               <time dateTime={doc.updated} className="tabular-nums">
@@ -73,12 +73,12 @@ export function LegalPage({ doc }: { doc: LegalDoc }) {
             <span>{minutes(doc)} min</span>
           </span>
         }
-        className="pb-25"
+        className="pb-(--block)"
       />
       {doc.sections.map(({ heading, paragraphs }, index) => (
         <section
           key={heading}
-          className={cn(index > 0 && "mt-15", enterRow(3 + index))}
+          className={cn(index > 0 && "mt-(--block)", enterRow(3 + index))}
         >
           <SectionTitle title={heading} />
           {paragraphs.map((runs, paragraph) => (

@@ -12,12 +12,59 @@
   --primary: #ededed;
   --primary-foreground: #000;
   --muted: #141414;
-  --muted-foreground: #9b9b9b;
+  --muted-foreground: #a6a6a6;
   --border: rgb(237 237 237 / 14%);
   --input: rgb(237 237 237 / 20%);
   --ring: #ededed;
   color-scheme: dark;
 }
+/*
+ * The reading scale: the one place that sets how running text looks. Each
+ * value has its source in zyx-tw/www#296; scripts/check-reading.mjs measures
+ * them on the built pages. The font is monospaced, a character 0.61em wide,
+ * so 18px in the 768px column (lib/layout.ts) is 70 characters a line.
+ *
+ *   text-read      17/28 on a phone, 18/30 from lg up: running text
+ *   text-body      16/26: labels, controls and the small text of a drawing
+ *   text-title     24/32: a part's heading
+ *   text-headline  40/48: a page's title
+ *   --row          between rows of one group
+ *   --lead         between paragraphs, under a heading, round a picture
+ *   --block        between parts
+ *   --reading      running text, softer than a heading's --foreground
+ */
+@theme inline {
+  --text-read: var(--read);
+  --text-read--line-height: var(--text-leading);
+  --color-reading: var(--reading);
+}
+:root {
+  --read: 1.0625rem;
+  --text-leading: 1.75rem;
+  --row: 0.75rem;
+  --lead: 1.5rem;
+  --block: 4rem;
+  --reading: #d6d6d6;
+}
+@media (width >= 64rem) {
+  :root {
+    --read: 1.125rem;
+    --text-leading: 1.875rem;
+    --row: 0.75rem;
+    --lead: 1.5rem;
+    --block: 4.5rem;
+  }
+}
+/* Chinese fills its square: its lines stand further apart. */
+:lang(zh) {
+  --text-leading: 1.875rem;
+}
+@media (width >= 64rem) {
+  :lang(zh) {
+    --text-leading: 2rem;
+  }
+}
+
 /* A project's screenshot is often dark itself: a 1px line in the border
    color keeps its edge on the black page. */
 [data-slot="project-picture"] {

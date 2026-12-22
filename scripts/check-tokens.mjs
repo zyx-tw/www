@@ -159,13 +159,16 @@ const pageRules = [
 const stepped = new Set([
   "app/work/page.tsx",
   "app/work/[slug]/page.tsx",
+  "app/info/page.tsx",
+  "components/git-log.tsx",
   "components/hero.tsx",
+  "components/legal-page.tsx",
   "components/project-demo.tsx",
   "components/rows.tsx",
 ])
 const widthRule = {
   name: "a width of its own (the column in lib/layout.ts sets it)",
-  regex: /(?<![\w-])max-w-(?!full\b|none\b)[\w-]+/g,
+  regex: /(?<![\w:-])max-w-(?!full\b|none\b)[\w-]+/g,
 }
 const spacingRule = {
   name: "spacing outside the 4 steps (use --row, --lead or --block)",

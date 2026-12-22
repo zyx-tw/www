@@ -298,10 +298,10 @@
   --bezel: 0px;
   /* From the screen's edge to the corners and to a page's text: 12px. */
   --gutter: 1.25rem;
-  --row: 0.75rem;
+  --row: 1rem;
   --lead: 1.5rem;
-  --block: 4rem;
-  --text-leading: 1.625rem;
+  --block: 6rem;
+  --text-leading: 1.75rem;
 }
 html.tv {
   --bezel: 16px;
@@ -574,7 +574,10 @@ html.tv [data-slot="corner-edge"][data-edge="bottom"] {
 @media (width >= 64rem) {
   :root {
     --gutter: 2rem;
-    --block: 4.5rem;
+    --row: 1.25rem;
+    --lead: 2rem;
+    --block: 8rem;
+    --text-leading: 1.875rem;
   }
 }
 

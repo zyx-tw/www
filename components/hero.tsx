@@ -15,7 +15,7 @@ export function HeroTitle({
   return (
     <h1
       className={cn(
-        "text-headline font-medium tracking-tight text-pretty",
+        "text-headline font-medium tracking-tight text-pretty text-foreground",
         className
       )}
     >

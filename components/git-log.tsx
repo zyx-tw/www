@@ -27,8 +27,8 @@ export function GitLog({
   return (
     <section aria-labelledby="status-heading" className={className}>
       <SectionTitle id="status-heading" title={STATUS_COPY.title} />
-      <Command className="mt-5">git log</Command>
-      <ol className="mt-3 flex flex-col gap-y-3">
+      <Command className="mt-(--lead)">git log</Command>
+      <ol className="mt-(--row) flex flex-col gap-y-(--row)">
         {data.events.length === 0 && (
           <li className="text-muted-foreground">{STATUS_COPY.empty}</li>
         )}
@@ -38,7 +38,7 @@ export function GitLog({
                 "3m ago" is stale by the time the client hydrates; the
                 client's value is the right one. */}
             <span
-              className="w-28 shrink-0 text-caption whitespace-nowrap text-muted-foreground tabular-nums"
+              className="w-32 shrink-0 text-body leading-(--text-leading) whitespace-nowrap text-muted-foreground tabular-nums"
               suppressHydrationWarning
             >
               {timeAgo(event.created_at)}
@@ -64,10 +64,10 @@ export function GitLog({
       </ol>
       {data.heatmap && (
         <>
-          <div className="mt-10">
+          <div className="mt-(--lead)">
             <HeatmapGrid heatmap={data.heatmap} />
           </div>
-          <p className="mt-3 flex justify-between gap-x-5 text-caption text-muted-foreground">
+          <p className="mt-(--row) flex justify-between gap-x-5 text-body text-muted-foreground">
             <a
               href={profile}
               target="_blank"

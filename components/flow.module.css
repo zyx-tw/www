@@ -1,41 +1,41 @@
 /*
- * The light that runs down a flow drawing (components/flow.tsx): each line
- * lights once per round, its row's turn after the one above, so a request is
- * seen going from the top to the bottom. Reduced motion leaves the lines
- * still.
+ * The light that runs down a flow drawing (components/flow.tsx) when it comes
+ * into view: each line lights once, its row's turn after the one above, so a
+ * request is seen going from the top to the bottom. It is over in under 4
+ * seconds, so it needs no pause control (WCAG 2.2.2). Reduced motion leaves
+ * the lines still.
  */
 .light {
   opacity: 0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .light {
-    animation: light 4s ease-in-out infinite;
+  .flow[data-lit] .light {
+    animation: light 1.2s ease-in-out;
   }
-  .turn1 {
+  .flow[data-lit] .turn1 {
     animation-delay: 0.45s;
   }
-  .turn2 {
+  .flow[data-lit] .turn2 {
     animation-delay: 0.9s;
   }
-  .turn3 {
+  .flow[data-lit] .turn3 {
     animation-delay: 1.35s;
   }
-  .turn4 {
+  .flow[data-lit] .turn4 {
     animation-delay: 1.8s;
   }
-  .turn5 {
+  .flow[data-lit] .turn5 {
     animation-delay: 2.25s;
   }
 }
 
 @keyframes light {
   0%,
-  30%,
   100% {
     opacity: 0;
   }
-  12% {
+  40% {
     opacity: 1;
   }
 }
