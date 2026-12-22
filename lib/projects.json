@@ -761,7 +761,7 @@
       }
     ],
     "page": {
-      "line": "Lab members ask their AI agent for a server, and get one they can log in to.",
+      "line": "Lab members ask their AI agent for a server and log in to it.",
       "shots": [
         {
           "src": "/work/carrel/machine.webp",
@@ -816,7 +816,8 @@
             "  ╰─ GATEWAY",
             "     Caddy, HTTPS, ports"
           ],
-          "alt": "An agent reaches Carrel's control plane over MCP. The control plane, written in Go, drives Proxmox VE for machines, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports)."
+          "alt": "An agent reaches Carrel's control plane over MCP. The control plane, written in Go, drives Proxmox VE for machines, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports).",
+          "code": true
         },
         "points": [
           {
@@ -824,11 +825,11 @@
             "text": "A request keeps running when the connection drops."
           },
           {
-            "term": "Ready",
+            "term": "Login",
             "text": "Carrel answers once SSH works on the new machine."
           },
           {
-            "term": "Private",
+            "term": "Isolation",
             "text": "Members' machines cannot reach each other unless both sides agree."
           }
         ]
@@ -905,7 +906,8 @@
             "│ webhook or pull       │",
             "╰───────────────────────╯"
           ],
-          "alt": "Golem reads logs, spans and metrics from Sensorium and probes public addresses. Rules find a problem, a model explains it, and agents receive it by webhook or by pulling."
+          "alt": "Golem reads logs, spans and metrics from Sensorium and probes public addresses. Rules find a problem, a model explains it, and agents receive it by webhook or by pulling.",
+          "code": true
         },
         "points": [
           {

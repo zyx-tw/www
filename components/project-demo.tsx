@@ -15,7 +15,8 @@ const STEP_MS = 5000
  * step holds it, and picking it again lets it go on, as in the drawings
  * (figure-diagram.tsx). Reduced motion never plays by itself. A project with
  * one picture shows it alone. The frame is 8:5, and 4:5 on a phone, where a
- * picture taken at a phone's width keeps its text readable.
+ * picture taken at a phone's width keeps its text readable. The pictures cut
+ * from one to the next: a fade would lay one screen's text over another's.
  */
 export function ProjectDemo({
   shots,
@@ -64,8 +65,8 @@ export function ProjectDemo({
               alt={alt}
               fetchPriority={index === 0 ? "high" : "low"}
               className={cn(
-                "absolute inset-0 size-full object-cover motion-safe:transition-opacity motion-safe:duration-state",
-                index !== active && "opacity-0"
+                "absolute inset-0 size-full object-cover",
+                index !== active && "invisible"
               )}
             />
           </picture>
