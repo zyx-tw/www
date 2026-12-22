@@ -250,7 +250,10 @@ void main() {
   if (uFlat == 0.0) page *= mix(1.0, 0.16 * (1.0 - exp(-lum / 0.16)) / lum, text);
   float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
   float n = (texture(uGrain, p / (TILE * uGrainSize) + uShift).r - 0.5) * 6.375;
-  page += n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
+  float grain = n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
+  // Three sigma of the loudest grain there is: whatever goes wrong above, it
+  // can never cover the text.
+  page += clamp(grain, -0.17, 0.17);
   color = vec4(clamp(page, 0.0, 1.0), 1.0);
 }`
 
@@ -490,8 +493,10 @@ export class Film {
       frame === this.grainFrame
     )
       return
-    // The fade keeps its time where frames are slow.
-    const gone = (now - this.last) / 1000
+    // The fade keeps its time where frames are slow. A frame's own time can
+    // be earlier than the start() before it, and time must not run back: the
+    // easing below would then run away from its goal, and the grain with it.
+    const gone = Math.max(0, now - this.last) / 1000
     const dt = Math.min(0.1, gone)
     this.last = now
     if (frame !== this.grainFrame && this.motion) {
@@ -499,7 +504,11 @@ export class Film {
       this.shift = [Math.random(), Math.random()]
     }
     const ease = this.motion ? 1 - Math.exp(-3.2 * dt) : 1
-    this.shot ??= { ...want }
+    // The first frame is already the page's own, not on its way from home.
+    if (!this.shot) {
+      this.shot = { ...want }
+      this.home = this.view === "home" ? 1 : 0
+    }
     this.offset = [away, down]
     for (const key of ["x", "y", "size", "light"] as const)
       this.shot[key] += (want[key] - this.shot[key]) * ease
