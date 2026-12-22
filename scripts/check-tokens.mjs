@@ -54,8 +54,6 @@ const exempt = {
     "shadow on a page",
     "frame on a page (use spacing or border-t / border-b)",
   ],
-  // The home mark's weekday colors are content: the mark is a picture.
-  "components/home-mark.tsx": ["color literal"],
   // The device room is content: pixel pictures set where the page places
   // them, links in the colors of the blocks they stand for, and labels drawn
   // in an SVG sized in pixels.
