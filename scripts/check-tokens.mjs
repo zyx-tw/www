@@ -163,6 +163,10 @@ const stepped = new Set([
   "components/project-demo.tsx",
   "components/rows.tsx",
 ])
+const widthRule = {
+  name: "a width of its own (the column in lib/layout.ts sets it)",
+  regex: /(?<![\w-])max-w-(?!full\b|none\b)[\w-]+/g,
+}
 const spacingRule = {
   name: "spacing outside the 4 steps (use --row, --lead or --block)",
   regex:
@@ -193,7 +197,7 @@ for (const dir of scanned) {
       ...classRules,
       ...sourceRules,
       ...(isComponent || !file.endsWith(".tsx") ? [] : pageRules),
-      ...(stepped.has(file) ? [spacingRule] : []),
+      ...(stepped.has(file) ? [spacingRule, widthRule] : []),
     ].filter(({ name }) => !waived?.includes(name))
     const lines = (await readFile(path, "utf8")).split("\n")
     lines.forEach((line, index) => {

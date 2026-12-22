@@ -20,4 +20,7 @@ tools=$(mktemp -d)
 npm install --silent --no-audit --no-fund --prefix "$tools" playwright-core@1.56.1
 PLAYWRIGHT_DIR=$tools CHROMIUM=$(command -v google-chrome chromium | head -1) \
   node scripts/check-film.mjs "$base"
+# Every block of a project page starts and ends on the same 2 lines.
+PLAYWRIGHT_DIR=$tools CHROMIUM=$(command -v google-chrome chromium | head -1) \
+  node scripts/check-column.mjs "$base"
 echo smoke ok

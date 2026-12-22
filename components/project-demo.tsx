@@ -96,7 +96,7 @@ export function ProjectDemo({
           </ol>
           {/* Every step's line shares one cell, so the tallest sets the
               height and nothing below moves as the steps change. */}
-          <div className="mt-(--row) grid max-w-2xl">
+          <div className="mt-(--row) grid">
             {shots.map(({ src, text }, index) => (
               <p
                 key={src}

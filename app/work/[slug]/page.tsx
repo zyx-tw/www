@@ -115,7 +115,7 @@ function Page({
           className={cn("mt-(--block)", enterRow(4))}
         >
           <SectionTitle id="part-heading" title={PROJECT.part} />
-          <p className="mt-(--lead) max-w-2xl text-pretty">{part}</p>
+          <p className="mt-(--lead) text-pretty">{part}</p>
         </section>
       )}
 
@@ -194,7 +194,7 @@ export default async function Project({
         </OpenWindow>
       )}
 
-      <div className="mt-(--lead) flex max-w-2xl flex-col gap-y-(--row)">
+      <div className="mt-(--lead) flex flex-col gap-y-(--row)">
         {project.intro.map((paragraph, index) => (
           <p key={index} className={cn("text-pretty", enterRow(4 + index))}>
             {paragraph}
@@ -209,7 +209,7 @@ export default async function Project({
           className={cn("mt-(--block)", below)}
         >
           <SectionTitle id={`section-${index}`} title={section.title} />
-          <div className="mt-(--lead) flex max-w-2xl flex-col gap-y-(--row)">
+          <div className="mt-(--lead) flex flex-col gap-y-(--row)">
             {section.body.map((paragraph, at) => (
               <p key={at} className="text-pretty">
                 {paragraph}

@@ -1,12 +1,14 @@
 /**
- * The one column every page's content sits in: 576, 768 and 1024px wide at
- * the base, lg and 2xl breakpoints, with the gutter the corners have (20px
- * on a phone, 32px from lg up, `--gutter`). The nav and the other
- * links sit in the viewport's corners instead (corners.tsx). Width changes
- * between breakpoints ease over 300ms (`transition-column`).
+ * The one column every page's content sits in: 576px wide, and 832px from lg
+ * up, with the gutter the corners have (20px on a phone, 32px from lg up,
+ * `--gutter`). That leaves 768px, 80 characters of running text a line, so
+ * text, pictures, drawings and rows all take the whole column and none sets
+ * a width of its own (scripts/check-column.mjs measures it). The nav and the
+ * other links sit in the viewport's corners instead (corners.tsx). Width
+ * changes between breakpoints ease over 300ms (`transition-column`).
  */
 export const column =
-  "mx-auto w-full max-w-xl px-(--gutter) motion-safe:transition-column lg:max-w-3xl 2xl:max-w-5xl"
+  "mx-auto w-full max-w-xl px-(--gutter) motion-safe:transition-column lg:max-w-208"
 
 /**
  * A page's space for the fixed corners: the title starts 120px down, and the

@@ -651,11 +651,11 @@ export class Film {
     const { fill } = this.palette
     gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
     gl.uniform1f(u("uFlat"), this.flat)
-    // The column's three widths (lib/layout.ts); a phone's fills the screen,
+    // The column's two widths (lib/layout.ts); a phone's fills the screen,
     // and its shots are dimmer already.
     gl.uniform1f(
       u("uColumn"),
-      width < 640 ? 0 : width < 1024 ? 288 : width < 1536 ? 384 : 512
+      width < 640 ? 0 : width < 1024 ? 288 : 416
     )
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.onDraw?.()
