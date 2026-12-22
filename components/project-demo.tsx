@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import type { Shot } from "@/lib/projects"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
 
@@ -11,10 +12,9 @@ const STEP_MS = 5000
 
 /**
  * A project's picture and its demo in one frame: the real thing, in up to 3
- * steps. While it is on screen it goes through them by itself; picking a
- * step holds it, and picking it again lets it go on, as in the drawings
- * (figure-diagram.tsx). Reduced motion never plays by itself. A project with
- * one picture shows it alone. The frame is 8:5, and 4:5 on a phone, where a
+ * steps. While it is on screen it goes through them by itself, until a
+ * reader picks one. Reduced motion never plays by itself. A project with one
+ * picture shows it alone. The frame is 8:5, and 4:5 on a phone, where a
  * picture taken at a phone's width keeps its text readable. The pictures cut
  * from one to the next: a fade would lay one screen's text over another's.
  */
@@ -28,7 +28,7 @@ export function ProjectDemo({
   const rootRef = useRef<HTMLDivElement>(null)
   const reducedMotion = useReducedMotion()
   const [active, setActive] = useState(0)
-  const [held, setHeld] = useState(false)
+  const [picked, setPicked] = useState(false)
   const [visible, setVisible] = useState(false)
   const many = shots.length > 1
 
@@ -43,7 +43,7 @@ export function ProjectDemo({
     return () => observer.disconnect()
   }, [])
 
-  const playing = many && visible && !held && !reducedMotion
+  const playing = many && visible && !picked && !reducedMotion
   useEffect(() => {
     if (!playing) return
     const id = setInterval(
@@ -74,36 +74,28 @@ export function ProjectDemo({
       </div>
       {many && (
         <>
-          <ol className="mt-5 flex flex-wrap gap-x-5 gap-y-1">
+          <ol className="mt-5 flex flex-wrap gap-2">
             {shots.map(({ src, label }, index) => {
               const current = index === active
               return (
-                <li key={src} className="flex">
-                  <button
-                    type="button"
-                    aria-pressed={current && held}
+                <li key={src}>
+                  <Button
+                    variant={current ? "default" : "outline"}
                     aria-current={current ? "step" : undefined}
                     onClick={() => {
-                      setHeld(!(current && held))
+                      setPicked(true)
                       setActive(index)
                     }}
-                    className={cn(
-                      "-my-2.5 cursor-pointer py-2.5 uppercase outline-offset-4 focus-visible:outline-2",
-                      "motion-safe:transition-colors motion-safe:duration-state",
-                      current
-                        ? "text-(--mark)"
-                        : "text-muted-foreground hover:text-foreground"
-                    )}
                   >
-                    {index + 1} {label}
-                  </button>
+                    {label}
+                  </Button>
                 </li>
               )
             })}
           </ol>
           {/* Every step's line shares one cell, so the tallest sets the
               height and nothing below moves as the steps change. */}
-          <div className="mt-3 grid max-w-2xl">
+          <div className="mt-5 grid max-w-2xl">
             {shots.map(({ src, text }, index) => (
               <p
                 key={src}

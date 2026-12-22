@@ -97,7 +97,12 @@ function Page({
           className={cn("mt-(--block)", enterRow(4))}
         >
           <SectionTitle id="how-heading" title={PROJECT.how} />
-          <DiagramFigure diagram={how.figure} className="mt-(--lead)" />
+          {/* A box's line runs through the middle of its cell, half a cell in:
+              pulled back, it stands on the column's edge. */}
+          <DiagramFigure
+            diagram={how.figure}
+            className="mt-(--lead) -ml-1 **:text-foreground"
+          />
           <Rows
             className="mt-10"
             rows={how.points.map(({ term, text }) => ({
