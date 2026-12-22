@@ -81,9 +81,8 @@
 }
 
 /*
- * www-dev only (#294): the film takes (components/film-layer.tsx). The film
- * takes the place of the home's mark and of the solid band under the top
- * corners.
+ * The film behind every page (components/film-layer.tsx), in place of a solid
+ * band under the top corners.
  */
 [data-slot="film"] {
   position: fixed;
@@ -93,9 +92,6 @@
   height: 100%;
   background: #04040a;
   touch-action: pinch-zoom;
-}
-html[data-film] [data-slot="home-mark"] {
-  display: none;
 }
 /* The home has nothing over the film, so it takes the pointer there. */
 [data-slot="film"][data-home] {
@@ -117,6 +113,8 @@ html[data-film] [data-slot="home-mark"] {
   pointer-events: none;
   mask-image: linear-gradient(#000 80%, transparent);
 }
-html[data-film] header[data-slot="corner-band"] > [aria-hidden="true"] {
+body:has([data-slot="film"])
+  header[data-slot="corner-band"]
+  > [aria-hidden="true"] {
   display: none;
 }

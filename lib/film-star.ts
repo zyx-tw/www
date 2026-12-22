@@ -7,22 +7,7 @@ import sceneFile from "@/lib/home-scene.json"
  * nearly flat face, a small round edge, and a wall. Lengths are in half
  * widths of the mark.
  */
-export type StarShape = {
-  grow: number
-  wall: number
-  edge: number
-  dome: number
-  /** Half the thickness of the first round's balloon, in place of a slab. */
-  balloon?: number
-  /** The home star's width, as a share of the shorter side: wide, tall. */
-  size: [number, number]
-}
-
-export const SHAPES: StarShape[] = [
-  { grow: 0, wall: 0, edge: 0, dome: 0, balloon: 0.42, size: [0.5, 0.5] },
-  { grow: 0.09, wall: 0.2, edge: 0.09, dome: 0.05, size: [0.6, 0.74] },
-  { grow: 0.25, wall: 0.32, edge: 0.12, dome: 0.08, size: [0.64, 0.78] },
-]
+const SHAPE = { grow: 0.09, wall: 0.2, edge: 0.09, dome: 0.05 }
 
 /** The grid across the mark, and the clear cells around it. */
 const GRID = 176
@@ -32,7 +17,7 @@ const UNIT = GRID / 2
 type Point = [number, number]
 
 /** Triangles of x, y, z and a normal: 6 numbers a point. */
-export function starMesh(shape: StarShape) {
+export function starMesh() {
   const cols = GRID + PAD * 2
   const rows = Math.round((GRID * 3615) / 4096) + PAD * 2
   const count = cols * rows
@@ -57,7 +42,7 @@ export function starMesh(shape: StarShape) {
         for (const x of [-1, 0, 1])
           sum +=
             rough[at + y * cols + x]! * (2 - Math.abs(x)) * (2 - Math.abs(y))
-      depth[at] = sum / 16 + shape.grow * UNIT
+      depth[at] = sum / 16 + SHAPE.grow * UNIT
     }
   const inside = Array.from(depth, (d) => d > 0)
   const skin = cushion(inside, cols)
@@ -95,24 +80,16 @@ export function starMesh(shape: StarShape) {
           }
         }
         const [sx, sy] = slope(skin, at)
-        let z: number
-        let normal: [number, number, number]
-        if (shape.balloon) {
-          const lift = Math.sqrt(skin[at]!)
-          z = shape.balloon * lift
-          normal = [
-            -shape.balloon * sx * UNIT,
-            -shape.balloon * sy * UNIT,
-            2 * lift,
-          ]
-        } else {
-          const t = Math.min(1, Math.max(0, depth[at]!) / (shape.edge * UNIT))
-          const round = Math.sqrt(1 - (1 - t) ** 2)
-          const [dx, dy] = slope(depth, at)
-          z = shape.wall + shape.edge * round + shape.dome * skin[at]!
-          const lean = round * shape.dome * UNIT
-          normal = [-(1 - t) * dx - lean * sx, -(1 - t) * dy - lean * sy, round]
-        }
+        const t = Math.min(1, Math.max(0, depth[at]!) / (SHAPE.edge * UNIT))
+        const round = Math.sqrt(1 - (1 - t) ** 2)
+        const [dx, dy] = slope(depth, at)
+        const z = SHAPE.wall + SHAPE.edge * round + SHAPE.dome * skin[at]!
+        const lean = round * SHAPE.dome * UNIT
+        const normal = [
+          -(1 - t) * dx - lean * sx,
+          -(1 - t) * dy - lean * sy,
+          round,
+        ] as const
         const length = Math.hypot(...normal) || 1
         points.push(
           (to[0] - middle[0]) * scale,
@@ -148,9 +125,8 @@ export function starMesh(shape: StarShape) {
         }
       }
     }
-  if (!shape.balloon)
-    for (const [from, to] of open.values())
-      faces.push(from, to, from + count, to, to + count, from + count)
+  for (const [from, to] of open.values())
+    faces.push(from, to, from + count, to, to + count, from + count)
   return { points: new Float32Array(points), faces: new Uint32Array(faces) }
 }
 

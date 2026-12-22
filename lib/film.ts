@@ -1,32 +1,20 @@
-import { PALETTES, type ColorName } from "@/lib/film-colors"
-import { SHAPES, starMesh } from "@/lib/film-star"
+import { paletteAt, placeAt, type Drift, type Palette } from "@/lib/film-colors"
+import { starMesh } from "@/lib/film-star"
 import { cellSize } from "@/lib/glyph-grid"
 
 /**
- * The film look (#294): one WebGL layer behind every page. The home's star
- * is the light: warm on one side, cool on the other, dark between them. Its
- * glow lights the page, and film grain lies over the picture and never over
- * the text, which is drawn above this canvas.
- *
- * Three takes share the star, the lights and the grain:
- * a: the star in characters, and only its own glow around it.
- * b: a smooth star, and the whole page is lit film.
- * c: the star eclipses its own light; the inner pages see its corona from
- *    nearer, with the star mostly out of frame.
+ * The film look (#294): one WebGL layer behind every page. The home's star,
+ * drawn in characters, is the light: warm on one side, cool on the other,
+ * dark between them. Its glow lights the page, and film grain lies over the
+ * picture and never over the text, which is drawn above this canvas. Its
+ * colours drift from set to set by the clock (lib/film-colors.ts).
  */
-export type Take = "a" | "b" | "c"
+
 /** Where the page sees the star from. */
 export type View = "home" | "work" | "info" | "project" | "other"
 
-/**
- * The first take's second round: how full the star is (0 is the first
- * round's), how coarse its characters and the grain are, and its colours.
- */
-export type Look = { shape: number; grain: number; color: ColorName }
-/** How much wider a character cell and a clump of grain are, by `grain`. */
-const COARSE = [1, 1.5, 2]
-/** Bigger clumps read weaker: this keeps the grain as strong as at first. */
-const STRONGER = [1, 1.09, 1.28]
+/** A character cell and a clump of grain, against the site's own cell. */
+const COARSE = 2
 
 /** Frames of grain per second, as film. */
 const GRAIN_FPS = 12
@@ -44,41 +32,18 @@ type Shot = { x: number; y: number; size: number; light: number }
  * The star's place (in shares of the viewport from its middle), its width
  * (a share of the shorter side) and how much light reaches the page.
  */
-const SHOTS: Record<Take, Record<View, { wide: Shot; tall: Shot }>> = {
-  // On the inner pages of a and b the star is out of frame: only its light
-  // comes in.
-  a: {
-    home: both(0, 0, 0.5, 1),
-    work: aside(1, -0.62, 0.6, 0.55),
-    info: aside(-1, -0.62, 0.6, 0.55),
-    project: aside(1, 0.62, 0.6, 0.55),
-    other: both(0, -0.86, 0.6, 0.5),
+const SHOTS: Record<View, { wide: Shot; tall: Shot }> = {
+  home: {
+    wide: { x: 0, y: 0, size: 0.6, light: 1 },
+    tall: { x: 0, y: 0, size: 0.74, light: 1 },
   },
-  b: {
-    home: both(0, 0, 0.56, 1),
-    work: aside(1, -0.5, 0.8, 0.62),
-    info: aside(-1, -0.5, 0.8, 0.62),
-    project: aside(1, 0.5, 0.8, 0.62),
-    other: both(0, -1, 0.8, 0.55),
-  },
-  c: {
-    home: both(0, 0, 0.5, 1),
-    work: {
-      wide: { x: 0.76, y: 0.08, size: 1.3, light: 0.5 },
-      tall: { x: 0.98, y: 0.3, size: 1.5, light: 0.27 },
-    },
-    info: {
-      wide: { x: -0.76, y: 0.08, size: 1.3, light: 0.5 },
-      tall: { x: -0.98, y: 0.3, size: 1.5, light: 0.27 },
-    },
-    project: {
-      wide: { x: 0.74, y: -0.08, size: 1.3, light: 0.5 },
-      tall: { x: 0.98, y: -0.02, size: 1.5, light: 0.27 },
-    },
-    other: {
-      wide: { x: 0, y: 0.9, size: 1.3, light: 0.4 },
-      tall: { x: 0, y: 0.8, size: 1.5, light: 0.27 },
-    },
+  // On the inner pages the star is out of frame: only its light comes in.
+  work: aside(1, -0.62, 0.6, 0.55),
+  info: aside(-1, -0.62, 0.6, 0.55),
+  project: aside(1, 0.62, 0.6, 0.55),
+  other: {
+    wide: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
+    tall: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
   },
 }
 
@@ -88,10 +53,6 @@ function aside(way: number, y: number, size: number, light: number) {
     wide: { x: way * 0.82, y, size, light },
     tall: { x: way * 1.02, y, size, light },
   }
-}
-
-function both(x: number, y: number, size: number, light: number) {
-  return { wide: { x, y, size, light }, tall: { x, y, size, light } }
 }
 
 const HEAD = /* glsl */ `#version 300 es
@@ -164,8 +125,6 @@ in vec3 vSpace;
 uniform mat3 uTurn;
 uniform vec3 uWarm;
 uniform vec3 uCool;
-uniform int uTake;
-uniform float uSlab;
 out vec4 color;
 void main() {
   vec3 n = normalize(vNormal);
@@ -173,27 +132,18 @@ void main() {
   vec3 q = vBody * vec3(3.2, 3.2, 3.0);
   float cloud = fbm(q + 4.0);
   float streak = fbm(vec3(vBody.x * 5.0 + cloud * 3.0, vBody.y * 15.0 + cloud * 5.0, vBody.z * 9.0));
-  n = normalize(uTurn * normalize(n + (vec3(cloud, streak, fbm(q + 31.0)) - 0.5) * mix(0.34, 0.16, uSlab)));
-  float worn = mix(1.0, 0.62 + 0.76 * mix(cloud, streak, 0.55), mix(1.0, 0.6, uSlab));
-  float w, c, bounce;
-  if (uSlab > 0.5) {
-    // Two lamps close to the slab: its flat face runs from one light to the
-    // other, and its edges and walls catch them.
-    vec3 toWarm = uWarm * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 1.05) - vSpace;
-    vec3 toCool = uCool * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 0.85) - vSpace;
-    w = pow(max(dot(n, normalize(toWarm)), 0.0), 1.25) * min(2.6 / dot(toWarm, toWarm), 1.25) * worn;
-    c = pow(max(dot(n, normalize(toCool)), 0.0), 1.25) * min(2.3 / dot(toCool, toCool), 1.25) * worn;
-    // The third colour comes back from below, off to one side of both.
-    vec3 back = normalize(vec3(uWarm.y, -uWarm.x, 0.0) * -sign(uWarm.x + 1e-3) * -1.0 + vec3(0.0, 0.0, 0.12));
-    bounce = pow(max(dot(n, back), 0.0), 1.6) * worn * 0.95;
-  } else {
-    w = pow(clamp(dot(n, uWarm) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
-    c = pow(clamp(dot(n, uCool) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
-    bounce = (smoothstep(0.05, 0.32, w) * smoothstep(0.05, 0.32, c) + (1.0 - smoothstep(0.0, 0.5, max(w, c))) * 0.2) * 0.34 * worn;
-  }
+  n = normalize(uTurn * normalize(n + (vec3(cloud, streak, fbm(q + 31.0)) - 0.5) * 0.16));
+  float worn = mix(1.0, 0.62 + 0.76 * mix(cloud, streak, 0.55), 0.6);
+  // Two lamps close to the star: its flat face runs from one light to the
+  // other, and its edges and walls catch them.
+  vec3 toWarm = uWarm * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 1.05) - vSpace;
+  vec3 toCool = uCool * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 0.85) - vSpace;
+  float w = pow(max(dot(n, normalize(toWarm)), 0.0), 1.25) * min(2.6 / dot(toWarm, toWarm), 1.25) * worn;
+  float c = pow(max(dot(n, normalize(toCool)), 0.0), 1.25) * min(2.3 / dot(toCool, toCool), 1.25) * worn;
+  // The third colour comes back from below, off to one side of both.
+  vec3 back = normalize(vec3(uWarm.y, -uWarm.x, 0.0) * sign(uWarm.x + 1e-3) + vec3(0.0, 0.0, 0.12));
+  float bounce = pow(max(dot(n, back), 0.0), 1.6) * worn * 0.95;
   vec3 body = over(over(warmRamp(w), coolRamp(c) * 0.95), uThird * bounce);
-  // The eclipse: only the rim catches light.
-  if (uTake == 2) body *= 0.10 + 0.75 * smoothstep(0.35, 1.0, pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5));
   color = vec4(body, 1.0);
 }`
 
@@ -241,32 +191,22 @@ uniform sampler2D uFar;   // and spread wide
 uniform sampler2D uGrain;
 uniform sampler2D uAtlas;
 uniform vec2 uSize;       // the page in CSS pixels
-uniform float uDpr;
 uniform vec2 uCell;
 uniform vec4 uShot;       // the star's middle and half width in CSS pixels, and the light
 uniform vec2 uAxis;       // from the cool side to the warm side
-uniform float uTime;
 uniform float uIn;
 uniform vec2 uShift;
 uniform float uGrainScale;
 uniform float uGrainSize;
-uniform int uTake;
 uniform float uHome;
 uniform vec3 uTint;        // the dark of the page, from the colours
 uniform float uFlat;
 uniform float uColumn;     // half the text column, 0 where there is none
 out vec4 color;
 
-vec3 soft(sampler2D from, vec2 uv, vec2 r) {
-  return texture(from, uv).rgb * 0.36
-    + 0.16 * (texture(from, uv + vec2(r.x, 0.0)).rgb + texture(from, uv - vec2(r.x, 0.0)).rgb
-    + texture(from, uv + vec2(0.0, r.y)).rgb + texture(from, uv - vec2(0.0, r.y)).rgb);
-}
-
 void main() {
   vec2 p = vec2(vUv.x, 1.0 - vUv.y) * uSize;
   vec2 d = p - uShot.xy;
-  float shorter = min(uSize.x, uSize.y);
   vec2 dir = normalize(d + 1e-4);
   float r = length(d) / uShot.z;       // 1 at the star's half width
   // Which light this side of the page faces: 1 warm, 0 cool.
@@ -281,78 +221,29 @@ void main() {
   float text = (1.0 - uHome) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
   if (uColumn > 0.0) light *= 1.0 - 0.45 * text;
   float strength = 1.0;                // of the grain
-  vec3 page;
-
-  if (uTake == 0) {
-    page = uTint;
-    page = over(page, far.rgb * 0.55 * light + glow.rgb * 0.18 * light);
-    // Out of frame, the star still lights its corner of the page.
-    float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - uHome);
-    page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.9 * light);
-    vec2 at = floor(p / uCell);
-    vec2 mid = (at + 0.5) * uCell / uSize;
-    vec4 cell = texture(uStar, vec2(mid.x, 1.0 - mid.y));
-    float drawn = 0.0;
-    if (cell.a > 0.5) {
-      float lum = dot(cell.rgb, vec3(0.30, 0.59, 0.11));
-      float g = clamp(floor(pow(lum, 0.62) * 9.6 + 0.8), 1.0, 9.0);
-      vec2 inCell = fract(p / uCell);
-      float ink = texture(uAtlas, vec2((g + inCell.x) / 10.0, inCell.y)).r;
-      vec3 tone = cell.rgb / max(max(cell.r, cell.g), max(cell.b, 0.05));
-      vec3 lit = mix(cell.rgb, tone, 0.42 + 0.3 * lum) * (0.72 + 0.62 * sqrt(lum));
-      page = over(page * 0.8, cell.rgb * 0.20 * uIn);
-      page = mix(page, lit, ink * 0.94 * uIn);
-      drawn = 1.0;
-    }
-    // Grain belongs to the light: the dark page keeps just enough to hide the
-    // steps of a slow gradient.
-    strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.26, 1.0);
-  } else {
-    // Fog in the dark, moving slower than anyone notices.
-    vec2 f = p / shorter;
-    float fog = fbm(vec3(f * 1.7 + 3.0, uTime * 0.02));
-    float fine = fbm(vec3(f * 4.3 + fog * 1.6, uTime * 0.03 + 7.0));
-    float air = fog * 0.7 + fine * 0.3;
-    if (uTake == 1) {
-      float fall = exp(-max(r - 0.6, 0.0) * mix(1.1, 0.62, uHome));
-      vec3 deep = mix(vec3(0.020, 0.030, 0.075), vec3(0.060, 0.022, 0.034), warm);
-      page = deep * (0.55 + 0.9 * air);
-      vec3 pool = mix(coolRamp(0.30 + 0.34 * air), warmRamp(0.27 + 0.36 * air), warm);
-      page = over(page, pool * fall * (0.25 + 0.95 * air) * mix(0.55, 0.62, uHome) * light);
-      page = over(page, vec3(0.40, 0.20, 0.55) * exp(-side * side * 9.0) * fall * air * 0.30 * light);
-      page = over(page, glow.rgb * 0.34 * light + far.rgb * 0.34 * light);
-      vec3 star = soft(uStar, vUv, 1.1 / uSize);
-      float cover = texture(uStar, vUv).a;
-      page = mix(page, over(star, glow.rgb * 0.16), smoothstep(0.1, 0.9, cover) * uIn);
-    } else {
-      // The corona: filaments streaming from the star's outline. The wide
-      // glow's coverage falls away from that outline, so it stands for the
-      // distance from the star whatever way the star is turned.
-      // The blur's tail is close to a bell, so its log gives the distance.
-      float away = sqrt(max(-log(max(far.a, 1e-5)), 0.0));
-      float q = clamp(1.0 - (away - 0.62) / 2.1, 0.0, 1.0);
-      float bend = (fbm(vec3(dir * 1.7, r * 0.8 - uTime * 0.035)) - 0.5) * 1.0;
-      vec2 swirl = vec2(dir.x * cos(bend) - dir.y * sin(bend), dir.x * sin(bend) + dir.y * cos(bend));
-      float cloud = fbm(vec3(swirl * 2.6, away * 1.3 - uTime * 0.05 + 40.0));
-      float hair = fbm(vec3(swirl * 8.0, away * 0.9 - uTime * 0.05 + 20.0));
-      float thread = 1.0 - abs(fbm(vec3(swirl * 15.0 + cloud * 2.0, away * 1.1 - uTime * 0.07)) * 2.0 - 1.0);
-      thread = pow(clamp(thread, 0.0, 1.0), 3.5);
-      // Each filament has its own length, so the corona has no outline.
-      float body = smoothstep(0.0, 1.0, q + (hair - 0.5) * 1.15 + (cloud - 0.5) * 0.7);
-      float fire = body * (0.30 + 0.62 * hair + 0.42 * thread) * smoothstep(0.0, 0.25, q) * (0.35 + 0.75 * q);
-      vec3 flame = mix(coolRamp(clamp(fire * 1.15, 0.0, 1.0)), warmRamp(clamp(fire * 1.1, 0.0, 1.0)), warm);
-      // Where the lights meet, and along single threads, other hues show.
-      vec3 other = mix(vec3(0.46, 0.72, 0.72), vec3(0.74, 0.42, 0.90), smoothstep(0.38, 0.6, fbm(vec3(swirl * 3.0, away * 1.5 + 5.0))));
-      other = mix(other, uThird, 0.18);
-      float meet = exp(-side * side * 5.0);
-      flame = mix(flame, other * fire * 1.15, clamp(meet * 0.6 + thread * 0.55 * smoothstep(0.3, 0.8, q), 0.0, 0.85));
-      page = mix(vec3(0.014, 0.022, 0.052), vec3(0.040, 0.018, 0.028), warm) * (0.5 + 1.0 * air);
-      page = over(page, flame * light);
-      vec3 star = soft(uStar, vUv, 1.1 / uSize);
-      float cover = texture(uStar, vUv).a;
-      page = mix(page, over(vec3(0.014, 0.014, 0.030), star * mix(0.5, 1.0, uHome)), smoothstep(0.1, 0.9, cover) * uIn);
-    }
+  vec3 page = uTint;
+  page = over(page, far.rgb * 0.55 * light + glow.rgb * 0.18 * light);
+  // Out of frame, the star still lights its corner of the page.
+  float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - uHome);
+  page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.9 * light);
+  vec2 at = floor(p / uCell);
+  vec2 mid = (at + 0.5) * uCell / uSize;
+  vec4 cell = texture(uStar, vec2(mid.x, 1.0 - mid.y));
+  float drawn = 0.0;
+  if (cell.a > 0.5) {
+    float lum = dot(cell.rgb, vec3(0.30, 0.59, 0.11));
+    float g = clamp(floor(pow(lum, 0.62) * 9.6 + 0.8), 1.0, 9.0);
+    vec2 inCell = fract(p / uCell);
+    float ink = texture(uAtlas, vec2((g + inCell.x) / 10.0, inCell.y)).r;
+    vec3 tone = cell.rgb / max(max(cell.r, cell.g), max(cell.b, 0.05));
+    vec3 lit = mix(cell.rgb, tone, 0.42 + 0.3 * lum) * (0.72 + 0.62 * sqrt(lum));
+    page = over(page * 0.8, cell.rgb * 0.20 * uIn);
+    page = mix(page, lit, ink * 0.94 * uIn);
+    drawn = 1.0;
   }
+  // Grain belongs to the light: the dark page keeps just enough to hide the
+  // steps of a slow gradient.
+  strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.26, 1.0);
 
   if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, uHome); }
   // However the star turns, the light behind text stays under a ceiling that
@@ -400,6 +291,7 @@ export class Film {
   private cell = { width: 8, height: 12 }
   private view: View = "home"
   private shot: Shot | null = null
+  private offset: [number, number] = [0, 0]
   private home = 1
   private motion = true
   private raf = 0
@@ -415,13 +307,17 @@ export class Film {
   private drag: { at: Vec3; t: number; id: number } | null = null
   /** A flat grey under the grain, to calibrate it against film.py. */
   flat = 0
+  /** A fixed place on the loop of colours, for reduced motion and pictures. */
+  pinned: number | null = null
+  private palette!: Palette
+  /** How far the screen saver has carried the star, in CSS pixels. */
+  carried: (() => readonly [number, number]) | null = null
   /** Called after each frame, for layers that copy a part of it. */
   onDraw: (() => void) | null = null
 
   constructor(
     readonly canvas: HTMLCanvasElement,
-    private take: Take,
-    private look: Look,
+    private drift: Drift,
     private family: string
   ) {
     const gl = canvas.getContext("webgl2", {
@@ -463,6 +359,7 @@ export class Film {
     canvas.addEventListener("pointercancel", this.onUp)
     canvas.addEventListener("touchstart", this.onTouch, { passive: false })
     window.addEventListener("pointermove", this.onHover, { passive: true })
+    document.addEventListener("visibilitychange", this.onVisible)
   }
 
   setView(view: View) {
@@ -470,8 +367,12 @@ export class Film {
     this.start()
   }
 
+  /** Without motion the colours stay on the set nearest to now. */
   setMotion(motion: boolean) {
     this.motion = motion
+    this.pinned = motion
+      ? null
+      : (this.pinned ?? Math.round(placeAt(Date.now(), this.drift)))
     this.start()
   }
 
@@ -481,10 +382,7 @@ export class Film {
     this.width = width
     this.height = height
     // Characters need every pixel; a soft picture does not.
-    this.dpr = Math.min(
-      window.devicePixelRatio || 1,
-      this.take === "a" ? 2 : 1.5
-    )
+    this.dpr = Math.min(window.devicePixelRatio || 1, 2)
     this.canvas.width = Math.round(width * this.dpr)
     this.canvas.height = Math.round(height * this.dpr)
     const { gl } = this
@@ -523,10 +421,9 @@ export class Film {
       this.up.push(this.target(width / 2 ** i, height / 2 ** i))
     }
     const cell = cellSize(width, 0.6)
-    const coarse = COARSE[this.look.grain] ?? 1
     this.cell = {
-      width: Math.round(cell.width * coarse * 2) / 2,
-      height: Math.round(cell.width * coarse * 1.45),
+      width: Math.round(cell.width * COARSE * 2) / 2,
+      height: Math.round(cell.width * COARSE * 1.45),
     }
     this.drawAtlas()
     this.start()
@@ -542,7 +439,7 @@ export class Film {
     atlas.height = h
     const ctx = atlas.getContext("2d")!
     ctx.fillStyle = "white"
-    ctx.font = `600 ${Math.round(h * (this.look.grain ? 0.88 : 0.74))}px ${this.family}`
+    ctx.font = `600 ${Math.round(h * 0.88)}px ${this.family}`
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
     Array.from(RAMP).forEach((glyph, i) =>
@@ -561,6 +458,7 @@ export class Film {
   destroy() {
     cancelAnimationFrame(this.raf)
     window.removeEventListener("pointermove", this.onHover)
+    document.removeEventListener("visibilitychange", this.onVisible)
     this.canvas.removeEventListener("pointerdown", this.onDown)
     this.canvas.removeEventListener("pointermove", this.onMove)
     this.canvas.removeEventListener("pointerup", this.onUp)
@@ -569,15 +467,22 @@ export class Film {
     this.onDraw = null
   }
 
+  /** A hidden tab draws nothing at all. */
+  private onVisible = () => {
+    if (document.hidden) cancelAnimationFrame(this.raf)
+    else this.start()
+  }
+
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick)
     if (!this.width) return
-    const want =
-      SHOTS[this.take][this.view][this.width > this.height ? "wide" : "tall"]
+    const want = this.want()
     const moving = !this.shot || far(this.shot, want) || this.shown < 1
     const frame = Math.floor((now / 1000) * GRAIN_FPS)
     // The star sways at film rate too, and follows a hand at the screen's.
-    const held = !!this.drag || Math.hypot(...this.spin) > 1e-2
+    const [away, down] = this.carried?.() ?? [0, 0]
+    const held =
+      !!this.drag || Math.hypot(...this.spin) > 1e-2 || !!away || !!down
     if (this.motion && !moving && !held && now - this.last < 1000 / FPS - 4)
       return
     // Away from the home only the grain and the fog move, at film rate.
@@ -596,6 +501,7 @@ export class Film {
     }
     const ease = this.motion ? 1 - Math.exp(-3.2 * dt) : 1
     this.shot ??= { ...want }
+    this.offset = [away, down]
     for (const key of ["x", "y", "size", "light"] as const)
       this.shot[key] += (want[key] - this.shot[key]) * ease
     this.home += ((this.view === "home" ? 1 : 0) - this.home) * ease
@@ -633,9 +539,13 @@ export class Film {
   }
 
   private draw() {
-    const { gl, programs, star, width, height, take } = this
+    const { gl, programs, star, width, height } = this
     const shot = this.shot!
-    const middle = [(0.5 + shot.x) * width, (0.5 + shot.y) * height] as const
+    const middle = [
+      (0.5 + shot.x) * width + this.offset[0],
+      (0.5 + shot.y) * height + this.offset[1],
+    ] as const
+    this.palette = paletteAt(this.pinned ?? placeAt(Date.now(), this.drift))
     const size = (Math.min(width, height) * shot.size) / 2
     const sway = this.motion ? 1 : 0
     const turn = times(
@@ -668,8 +578,6 @@ export class Film {
     gl.uniform3f(s("uWarm"), ...toward(axis[0], axis[1], 0.12))
     gl.uniform3f(s("uCool"), ...toward(-axis[0], -axis[1], 0.08))
     this.paint(s)
-    gl.uniform1f(s("uSlab"), SHAPES[this.look.shape]?.balloon ? 0 : 1)
-    gl.uniform1i(s("uTake"), "abc".indexOf(take))
     gl.bindVertexArray(this.mesh.array)
     gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0)
     gl.bindVertexArray(null)
@@ -715,28 +623,22 @@ export class Film {
     const u = programs.page.at
     this.sample(0, star.texture, u("uStar"))
     this.sample(1, this.up[0]!.texture, u("uGlow"))
-    this.sample(2, this.up[this.take === "c" ? 4 : 3]!.texture, u("uFar"))
+    this.sample(2, this.up[3]!.texture, u("uFar"))
     this.sample(3, this.grain, u("uGrain"))
     this.sample(4, this.atlas, u("uAtlas"))
     gl.uniform2f(u("uSize"), width, height)
-    gl.uniform1f(u("uDpr"), this.dpr)
     gl.uniform2f(u("uCell"), this.cell.width, this.cell.height)
     gl.uniform4f(u("uShot"), middle[0], middle[1], size, shot.light)
     gl.uniform2f(u("uAxis"), ...axis)
-    gl.uniform1f(u("uTime"), this.time)
     const shown = this.shown
     gl.uniform1f(u("uIn"), shown * shown * (3 - 2 * shown))
     gl.uniform2f(u("uShift"), ...this.shift)
-    gl.uniform1f(u("uGrainScale"), 11 * (STRONGER[this.look.grain] ?? 1))
+    gl.uniform1f(u("uGrainScale"), 14)
     // A phone is held nearer and its pixels are finer.
-    gl.uniform1f(
-      u("uGrainSize"),
-      (width < 640 ? 0.75 : 1) * (COARSE[this.look.grain] ?? 1)
-    )
-    gl.uniform1i(u("uTake"), "abc".indexOf(take))
+    gl.uniform1f(u("uGrainSize"), (width < 640 ? 0.75 : 1) * COARSE)
     gl.uniform1f(u("uHome"), this.home)
     this.paint(u)
-    const { fill } = PALETTES[this.look.color]
+    const { fill } = this.palette
     gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
     gl.uniform1f(u("uFlat"), this.flat)
     // The column's three widths (lib/layout.ts); a phone's fills the screen,
@@ -838,7 +740,7 @@ export class Film {
 
   private paint(at: Program["at"]) {
     const { gl } = this
-    const { key, fill, third } = PALETTES[this.look.color]
+    const { key, fill, third } = this.palette
     gl.uniform3fv(at("uKey"), key.flat())
     gl.uniform3fv(at("uFill"), fill.flat())
     gl.uniform3f(at("uThird"), ...third)
@@ -846,7 +748,7 @@ export class Film {
 
   private build() {
     const { gl } = this
-    const { points, faces } = starMesh(SHAPES[this.look.shape] ?? SHAPES[0]!)
+    const { points, faces } = starMesh()
     const array = gl.createVertexArray()!
     gl.bindVertexArray(array)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
@@ -865,12 +767,13 @@ export class Film {
    * Stop at one moment, for pictures that compare: the same turn, light and
    * grain every time. `front` faces the star forward, as the logo is.
    */
-  still(time: number, front = false) {
+  still(time: number, front = false, place = this.pinned) {
     cancelAnimationFrame(this.raf)
     this.shot = { ...this.want() }
     this.home = this.view === "home" ? 1 : 0
     this.shown = 1
     this.time = time
+    this.pinned = place
     this.turn = [0, 0, 0, 1]
     this.angle = 2.5
     this.shift = [0.3, 0.7]
@@ -882,11 +785,16 @@ export class Film {
 
   /** The shot this page asks for. */
   private want(): Shot {
-    const tall = this.width <= this.height
-    const shot = SHOTS[this.take][this.view][tall ? "tall" : "wide"]
-    const shape = SHAPES[this.look.shape]
-    if (this.take !== "a" || this.view !== "home" || !shape) return shot
-    return { ...shot, size: shape.size[tall ? 1 : 0] }
+    return SHOTS[this.view][this.width > this.height ? "wide" : "tall"]
+  }
+
+  /** The part of the page the star covers; the screen saver bounces it. */
+  box() {
+    const { x, y, size } = this.want()
+    const half = (Math.min(this.width, this.height) * size) / 2
+    const left = (0.5 + x) * this.width - half
+    const top = (0.5 + y) * this.height - half * 0.9
+    return new DOMRect(left, top, half * 2, half * 1.8)
   }
 
   private local(event: { clientX: number; clientY: number }) {

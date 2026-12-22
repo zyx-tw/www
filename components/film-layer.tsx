@@ -1,55 +1,29 @@
 "use client"
 
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 
-import type { Film, Look, Take, View } from "@/lib/film"
-import { PALETTES, type ColorName } from "@/lib/film-colors"
+import { useScreensaver } from "@/components/ui/screensaver"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
+import type { Film, View } from "@/lib/film"
+import { DRIFT, type Drift } from "@/lib/film-colors"
 
-const KEY = "film-look"
-
-/** What `?film=a` shows with nothing else said. */
-const FIRST: Look = { shape: 1, grain: 2, color: "honey" }
+const KEY = "film-drift"
 
 /**
- * www-dev only (#294): `?film=a` puts the site in the film look, and `shape`
- * (1, 2), `grain` (1, 2) and `color` (a name in lib/film-colors.ts) change
- * it, in any mix. The tab keeps them, as links carry no query; `?film=off`
- * leaves it. 0 is the first round's shape and grain, `b` and `c` its other
- * takes.
+ * www-dev only (#294): `?drift=slow|mid|fast` sets how fast the colours
+ * change, until the speed is picked. The tab keeps it, as links carry no
+ * query.
  */
-function filmAsked(): { take: Take; look: Look } | null {
-  // Other trials live under /dev, and are judged on the plain site.
-  if (window.location.pathname.startsWith("/dev/")) return null
+function driftAsked(): Drift {
   try {
-    const asked = new URLSearchParams(window.location.search)
-    if (asked.has("film")) sessionStorage.setItem(KEY, asked.toString())
-    const kept = new URLSearchParams(sessionStorage.getItem(KEY) ?? "")
-    const take = kept.get("film")
-    if (take !== "a" && take !== "b" && take !== "c") return null
-    if (take !== "a")
-      return { take, look: { shape: 0, grain: 0, color: "ember" } }
-    const step = (name: "shape" | "grain") =>
-      /^[012]$/.test(kept.get(name) ?? "")
-        ? Number(kept.get(name))
-        : FIRST[name]
-    const color = kept.get("color") ?? ""
-    return {
-      take,
-      look: {
-        shape: step("shape"),
-        grain: step("grain"),
-        color: color in PALETTES ? (color as ColorName) : FIRST.color,
-      },
-    }
+    const asked = new URLSearchParams(window.location.search).get("drift")
+    if (asked) sessionStorage.setItem(KEY, asked)
+    const kept = sessionStorage.getItem(KEY) ?? ""
+    return kept in DRIFT ? (kept as Drift) : "mid"
   } catch {
-    return null
+    return "mid"
   }
-}
-
-export function filmTake(): Take | null {
-  return filmAsked()?.take ?? null
 }
 
 function viewOf(pathname: string): View {
@@ -62,30 +36,37 @@ function viewOf(pathname: string): View {
 
 /**
  * The lit film behind every page, and a strip of the same film over the
- * page's text under the top corners, so text fades out there as it did into
- * the solid band.
+ * page's text under the top corners, so text fades out there. One canvas in
+ * the root layout serves every page, so a page change only moves the light.
  */
 export function FilmLayer() {
   const pathname = usePathname()
+  // www-dev only: other trials live under /dev, and are judged without it.
+  if (pathname.startsWith("/dev/")) return null
+  return <Layer pathname={pathname} />
+}
+
+function Layer({ pathname }: { pathname: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const bandRef = useRef<HTMLCanvasElement>(null)
+  const carryRef = useRef<HTMLSpanElement>(null)
   const filmRef = useRef<Film | null>(null)
-  const [take, setTake] = useState<Take | null>(null)
   const reducedMotion = useReducedMotion()
-  const trial = pathname.startsWith("/dev/")
   const latest = useRef({ pathname, reducedMotion })
-
-  useEffect(() => {
-    const now = filmTake()
-    setTake(now)
-    if (now) document.documentElement.dataset.film = now
-    else delete document.documentElement.dataset.film
-  }, [trial])
+  // A minute without input on the home: the corners fade, and the star
+  // drifts off the middle and bounces off the edges. The canvas stays, as it
+  // is the page's light too; an empty element takes the moves for the star.
+  useScreensaver(carryRef, {
+    idle: 60,
+    active: pathname === "/" ? undefined : false,
+    box: () => filmRef.current?.box() ?? null,
+  })
 
   useEffect(() => {
     const canvas = canvasRef.current
     const band = bandRef.current
-    if (!take || !canvas || !band) return
+    const carry = carryRef.current
+    if (!canvas || !band || !carry) return
     let gone = false
     let resize: ResizeObserver | undefined
     void import("@/lib/film").then(({ Film }) => {
@@ -94,8 +75,7 @@ export function FilmLayer() {
       try {
         film = new Film(
           canvas,
-          take,
-          filmAsked()!.look,
+          driftAsked(),
           getComputedStyle(canvas).fontFamily
         )
       } catch (error) {
@@ -105,6 +85,14 @@ export function FilmLayer() {
       filmRef.current = film
       if (process.env.NODE_ENV === "development")
         Object.assign(window, { film })
+      film.carried = () => {
+        // Nothing to read until the screen saver has moved it.
+        if (!carry.getAttribute("style")) return [0, 0]
+        const [x = 0, y = 0] = getComputedStyle(carry)
+          .translate.split(" ")
+          .map((v) => parseFloat(v) || 0)
+        return [x, y]
+      }
       const strip = band.getContext("2d")
       film.onDraw = () => {
         const height = band.clientHeight
@@ -129,7 +117,7 @@ export function FilmLayer() {
       filmRef.current?.destroy()
       filmRef.current = null
     }
-  }, [take])
+  }, [])
 
   useEffect(() => {
     latest.current = { pathname, reducedMotion }
@@ -137,7 +125,6 @@ export function FilmLayer() {
     filmRef.current?.setView(viewOf(pathname))
   }, [pathname, reducedMotion])
 
-  if (!take) return null
   return (
     <>
       <canvas
@@ -148,6 +135,7 @@ export function FilmLayer() {
         data-home={pathname === "/" || undefined}
       />
       <canvas ref={bandRef} aria-hidden data-slot="film-band" />
+      <span ref={carryRef} aria-hidden className="pointer-events-none fixed" />
     </>
   )
 }
