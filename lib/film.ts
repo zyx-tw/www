@@ -1,5 +1,6 @@
-import sceneFile from "@/lib/home-scene.json"
-import { cellSize, glyphFont } from "@/lib/glyph-grid"
+import { PALETTES, type ColorName } from "@/lib/film-colors"
+import { SHAPES, starMesh } from "@/lib/film-star"
+import { cellSize } from "@/lib/glyph-grid"
 
 /**
  * The film look (#294): one WebGL layer behind every page. The home's star
@@ -17,16 +18,19 @@ export type Take = "a" | "b" | "c"
 /** Where the page sees the star from. */
 export type View = "home" | "work" | "info" | "project" | "other"
 
+/**
+ * The first take's second round: how full the star is (0 is the first
+ * round's), how coarse its characters and the grain are, and its colours.
+ */
+export type Look = { shape: number; grain: number; color: ColorName }
+/** How much wider a character cell and a clump of grain are, by `grain`. */
+const COARSE = [1, 1.5, 2]
+
 /** Frames of grain per second, as film. */
 const GRAIN_FPS = 12
 /** Frames of the picture per second, while nothing is dragged. */
 const FPS = 24
 const RAMP = " .:-=+*#%@"
-/** The field's grid across the mark, and the clear cells around it. */
-const GRID = 176
-const PAD = 6
-/** Half the star's thickness, where its half width is 1. */
-const THICK = 0.42
 /** CSS pixels to one side of the grain tile, and its texels per pixel. */
 const TILE = 320
 const TILE_SCALE = 2
@@ -120,68 +124,74 @@ float fbm(vec3 p) {
 // The colours of the two lights, dim to bright. Each side passes through
 // more than one hue, so the picture never locks to two.
 const LIGHTS = /* glsl */ `
+uniform vec3 uKey[3];
+uniform vec3 uFill[3];
+uniform vec3 uThird;
 vec3 warmRamp(float t) {
-  vec3 c = mix(vec3(0.05, 0.02, 0.07), vec3(0.44, 0.10, 0.22), smoothstep(0.0, 0.35, t));
-  c = mix(c, vec3(0.93, 0.40, 0.20), smoothstep(0.25, 0.68, t));
-  return mix(c, vec3(1.0, 0.76, 0.52), smoothstep(0.66, 1.0, t));
+  vec3 c = mix(uKey[0] * 0.13, uKey[0], smoothstep(0.0, 0.35, t));
+  return mix(mix(c, uKey[1], smoothstep(0.25, 0.68, t)), uKey[2], smoothstep(0.66, 1.0, t));
 }
 vec3 coolRamp(float t) {
-  vec3 c = mix(vec3(0.03, 0.03, 0.08), vec3(0.17, 0.13, 0.42), smoothstep(0.0, 0.35, t));
-  c = mix(c, vec3(0.16, 0.40, 0.80), smoothstep(0.25, 0.68, t));
-  return mix(c, vec3(0.56, 0.82, 0.84), smoothstep(0.66, 1.0, t));
+  vec3 c = mix(uFill[0] * 0.17, uFill[0], smoothstep(0.0, 0.35, t));
+  return mix(mix(c, uFill[1], smoothstep(0.25, 0.68, t)), uFill[2], smoothstep(0.66, 1.0, t));
 }
 vec3 over(vec3 a, vec3 b) { return 1.0 - (1.0 - a) * (1.0 - clamp(b, 0.0, 1.0)); }
 `
 
 const STAR_VERTEX = `${HEAD}
-layout(location = 0) in vec4 aPoint; // x, y, height, and which side
+layout(location = 0) in vec3 aPoint;
+layout(location = 1) in vec3 aNormal;
 uniform mat3 uTurn;
 uniform vec4 uPlace; // middle and half width in clip space, per axis
 uniform float uFar;
 out vec3 vBody;
-out float vSide;
+out vec3 vNormal;
+out vec3 vSpace;
 void main() {
-  vBody = aPoint.xyz;
-  vSide = aPoint.w;
-  vec3 p = uTurn * aPoint.xyz;
-  float w = 1.0 - p.z / uFar;
-  gl_Position = vec4(uPlace.xy * w + p.xy * uPlace.zw, -p.z * 0.25 * w, w);
+  vBody = aPoint;
+  vNormal = aNormal;
+  vSpace = uTurn * aPoint;
+  float w = 1.0 - vSpace.z / uFar;
+  gl_Position = vec4(uPlace.xy * w + vSpace.xy * uPlace.zw, -vSpace.z * 0.25 * w, w);
 }`
 
 const STAR_FRAGMENT = `${HEAD}${NOISE}${LIGHTS}
 in vec3 vBody;
-in float vSide;
-uniform sampler2D uField; // height squared, its slope, and the mark's shape
-uniform vec2 uSpan;
+in vec3 vNormal;
+in vec3 vSpace;
 uniform mat3 uTurn;
 uniform vec3 uWarm;
 uniform vec3 uCool;
-uniform vec3 uAccent;
 uniform int uTake;
+uniform float uSlab;
 out vec4 color;
 void main() {
-  vec4 field = texture(uField, vBody.xy / uSpan * 0.5 + 0.5);
-  float lift = sqrt(max(field.x, 0.0));
-  vec3 n = normalize(vec3(-THICK * field.yz, 2.0 * lift * vSide));
+  vec3 n = normalize(vNormal);
   // The surface is worn, not polished: fine streaks run along it.
   vec3 q = vBody * vec3(3.2, 3.2, 3.0);
   float cloud = fbm(q + 4.0);
   float streak = fbm(vec3(vBody.x * 5.0 + cloud * 3.0, vBody.y * 15.0 + cloud * 5.0, vBody.z * 9.0));
-  n = normalize(uTurn * normalize(n + (vec3(cloud, streak, fbm(q + 31.0)) - 0.5) * 0.34));
-  float worn = 0.62 + 0.76 * mix(cloud, streak, 0.55);
-  float w = pow(clamp(dot(n, uWarm) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
-  float c = pow(clamp(dot(n, uCool) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
-  float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5);
-  vec3 body = over(warmRamp(w), coolRamp(c) * 0.95);
-  // The day's colour (Monday red to Sunday violet) lives where the two
-  // lights meet.
-  float meet = smoothstep(0.05, 0.32, w) * smoothstep(0.05, 0.32, c) + (1.0 - smoothstep(0.0, 0.5, max(w, c))) * 0.2;
-  body = over(body, uAccent * meet * 0.34 * worn);
-  if (uTake == 2) {
-    // The eclipse: only the rim catches light.
-    float rim = smoothstep(0.35, 1.0, edge);
-    body = body * (0.10 + 0.75 * rim);
+  n = normalize(uTurn * normalize(n + (vec3(cloud, streak, fbm(q + 31.0)) - 0.5) * mix(0.34, 0.16, uSlab)));
+  float worn = mix(1.0, 0.62 + 0.76 * mix(cloud, streak, 0.55), mix(1.0, 0.6, uSlab));
+  float w, c, bounce;
+  if (uSlab > 0.5) {
+    // Two lamps close to the slab: its flat face runs from one light to the
+    // other, and its edges and walls catch them.
+    vec3 toWarm = uWarm * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 1.05) - vSpace;
+    vec3 toCool = uCool * vec3(1.75, 1.75, 0.0) + vec3(0.0, 0.0, 0.85) - vSpace;
+    w = pow(max(dot(n, normalize(toWarm)), 0.0), 1.25) * min(2.6 / dot(toWarm, toWarm), 1.25) * worn;
+    c = pow(max(dot(n, normalize(toCool)), 0.0), 1.25) * min(2.3 / dot(toCool, toCool), 1.25) * worn;
+    // The third colour comes back from below, off to one side of both.
+    vec3 back = normalize(vec3(uWarm.y, -uWarm.x, 0.0) * -sign(uWarm.x + 1e-3) * -1.0 + vec3(0.0, 0.0, 0.12));
+    bounce = pow(max(dot(n, back), 0.0), 1.6) * worn * 0.95;
+  } else {
+    w = pow(clamp(dot(n, uWarm) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
+    c = pow(clamp(dot(n, uCool) * 0.82 + 0.18, 0.0, 1.0), 1.45) * worn;
+    bounce = (smoothstep(0.05, 0.32, w) * smoothstep(0.05, 0.32, c) + (1.0 - smoothstep(0.0, 0.5, max(w, c))) * 0.2) * 0.34 * worn;
   }
+  vec3 body = over(over(warmRamp(w), coolRamp(c) * 0.95), uThird * bounce);
+  // The eclipse: only the rim catches light.
+  if (uTake == 2) body *= 0.10 + 0.75 * smoothstep(0.35, 1.0, pow(1.0 - clamp(n.z, 0.0, 1.0), 2.5));
   color = vec4(body, 1.0);
 }`
 
@@ -240,7 +250,7 @@ uniform float uGrainScale;
 uniform float uGrainSize;
 uniform int uTake;
 uniform float uHome;
-uniform vec3 uAccent;
+uniform vec3 uTint;        // the dark of the page, from the colours
 uniform float uFlat;
 uniform float uColumn;     // half the text column, 0 where there is none
 out vec4 color;
@@ -272,23 +282,23 @@ void main() {
   vec3 page;
 
   if (uTake == 0) {
-    page = vec3(0.013, 0.012, 0.017);
+    page = uTint;
     page = over(page, far.rgb * 0.55 * light + glow.rgb * 0.18 * light);
     // Out of frame, the star still lights its corner of the page.
     float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - uHome);
-    page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.55 * light);
+    page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.9 * light);
     vec2 at = floor(p / uCell);
     vec2 mid = (at + 0.5) * uCell / uSize;
     vec4 cell = texture(uStar, vec2(mid.x, 1.0 - mid.y));
     float drawn = 0.0;
     if (cell.a > 0.5) {
       float lum = dot(cell.rgb, vec3(0.30, 0.59, 0.11));
-      float g = clamp(floor(pow(lum, 0.72) * 9.6 + 0.6), 1.0, 9.0);
+      float g = clamp(floor(pow(lum, 0.62) * 9.6 + 0.8), 1.0, 9.0);
       vec2 inCell = fract(p / uCell);
       float ink = texture(uAtlas, vec2((g + inCell.x) / 10.0, inCell.y)).r;
       vec3 tone = cell.rgb / max(max(cell.r, cell.g), max(cell.b, 0.05));
-      vec3 lit = mix(cell.rgb, tone, 0.42 + 0.3 * lum) * (0.42 + 0.75 * sqrt(lum));
-      page = over(page * 0.8, cell.rgb * 0.30 * uIn);
+      vec3 lit = mix(cell.rgb, tone, 0.42 + 0.3 * lum) * (0.72 + 0.62 * sqrt(lum));
+      page = over(page * 0.8, cell.rgb * 0.20 * uIn);
       page = mix(page, lit, ink * 0.94 * uIn);
       drawn = 1.0;
     }
@@ -331,7 +341,7 @@ void main() {
       vec3 flame = mix(coolRamp(clamp(fire * 1.15, 0.0, 1.0)), warmRamp(clamp(fire * 1.1, 0.0, 1.0)), warm);
       // Where the lights meet, and along single threads, other hues show.
       vec3 other = mix(vec3(0.46, 0.72, 0.72), vec3(0.74, 0.42, 0.90), smoothstep(0.38, 0.6, fbm(vec3(swirl * 3.0, away * 1.5 + 5.0))));
-      other = mix(other, uAccent, 0.18);
+      other = mix(other, uThird, 0.18);
       float meet = exp(-side * side * 5.0);
       flame = mix(flame, other * fire * 1.15, clamp(meet * 0.6 + thread * 0.55 * smoothstep(0.3, 0.8, q), 0.0, 0.85));
       page = mix(vec3(0.014, 0.022, 0.052), vec3(0.040, 0.018, 0.028), warm) * (0.5 + 1.0 * air);
@@ -371,10 +381,8 @@ export class Film {
   private gl: WebGL2RenderingContext
   private programs: Record<"star" | "down" | "up" | "page", Program>
   private mesh: { array: WebGLVertexArrayObject; count: number }
-  private field: WebGLTexture
   private grain: WebGLTexture
   private atlas: WebGLTexture
-  private span: [number, number]
   private half: boolean
   private star!: Target
   /** Where the star is drawn, with 4 samples a pixel. */
@@ -391,7 +399,6 @@ export class Film {
   private view: View = "home"
   private shot: Shot | null = null
   private home = 1
-  private accent: Vec3 = [1, 1, 1]
   private motion = true
   private raf = 0
   private last = 0
@@ -412,6 +419,7 @@ export class Film {
   constructor(
     readonly canvas: HTMLCanvasElement,
     private take: Take,
+    private look: Look,
     private family: string
   ) {
     const gl = canvas.getContext("webgl2", {
@@ -424,10 +432,7 @@ export class Film {
     this.half = !!gl.getExtension("EXT_color_buffer_float")
     gl.getExtension("OES_texture_float_linear")
     this.programs = {
-      star: this.program(
-        STAR_VERTEX,
-        STAR_FRAGMENT.replaceAll("THICK", THICK.toFixed(3))
-      ),
+      star: this.program(STAR_VERTEX, STAR_FRAGMENT),
       down: this.program(SCREEN_VERTEX, DOWN_FRAGMENT),
       up: this.program(SCREEN_VERTEX, UP_FRAGMENT),
       page: this.program(
@@ -435,21 +440,7 @@ export class Film {
         PAGE_FRAGMENT.replaceAll("TILE", TILE.toFixed(1))
       ),
     }
-    const field = markField()
-    this.span = field.span
-    this.mesh = this.build(field)
-    this.field = this.texture(gl.LINEAR, gl.CLAMP_TO_EDGE)
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA16F,
-      field.cols,
-      field.rows,
-      0,
-      gl.RGBA,
-      gl.FLOAT,
-      field.data
-    )
+    this.mesh = this.build()
     this.grain = this.texture(gl.LINEAR, gl.REPEAT)
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
     gl.texImage2D(
@@ -472,9 +463,8 @@ export class Film {
     window.addEventListener("pointermove", this.onHover, { passive: true })
   }
 
-  setView(view: View, accent: Vec3) {
+  setView(view: View) {
     this.view = view
-    this.accent = accent
     this.start()
   }
 
@@ -530,7 +520,12 @@ export class Film {
       this.down.push(this.target(width / 2 ** i, height / 2 ** i))
       this.up.push(this.target(width / 2 ** i, height / 2 ** i))
     }
-    this.cell = cellSize(width, 0.6)
+    const cell = cellSize(width, 0.6)
+    const coarse = COARSE[this.look.grain] ?? 1
+    this.cell = {
+      width: Math.round(cell.width * coarse * 2) / 2,
+      height: Math.round(cell.width * coarse * 1.45),
+    }
     this.drawAtlas()
     this.start()
   }
@@ -545,7 +540,7 @@ export class Film {
     atlas.height = h
     const ctx = atlas.getContext("2d")!
     ctx.fillStyle = "white"
-    ctx.font = glyphFont(h, this.family)
+    ctx.font = `600 ${Math.round(h * (this.look.grain ? 0.88 : 0.74))}px ${this.family}`
     ctx.textAlign = "center"
     ctx.textBaseline = "middle"
     Array.from(RAMP).forEach((glyph, i) =>
@@ -668,12 +663,11 @@ export class Film {
       (size / height) * 2
     )
     gl.uniform1f(s("uFar"), 5.2)
-    gl.uniform2f(s("uSpan"), ...this.span)
     gl.uniform3f(s("uWarm"), ...toward(axis[0], axis[1], 0.12))
     gl.uniform3f(s("uCool"), ...toward(-axis[0], -axis[1], 0.08))
-    gl.uniform3f(s("uAccent"), ...this.accent)
+    this.paint(s)
+    gl.uniform1f(s("uSlab"), SHAPES[this.look.shape]?.balloon ? 0 : 1)
     gl.uniform1i(s("uTake"), "abc".indexOf(take))
-    this.sample(0, this.field, s("uField"))
     gl.bindVertexArray(this.mesh.array)
     gl.drawElements(gl.TRIANGLES, this.mesh.count, gl.UNSIGNED_INT, 0)
     gl.bindVertexArray(null)
@@ -733,10 +727,15 @@ export class Film {
     gl.uniform2f(u("uShift"), ...this.shift)
     gl.uniform1f(u("uGrainScale"), 11)
     // A phone is held nearer and its pixels are finer.
-    gl.uniform1f(u("uGrainSize"), width < 640 ? 0.75 : 1)
+    gl.uniform1f(
+      u("uGrainSize"),
+      (width < 640 ? 0.75 : 1) * (COARSE[this.look.grain] ?? 1)
+    )
     gl.uniform1i(u("uTake"), "abc".indexOf(take))
     gl.uniform1f(u("uHome"), this.home)
-    gl.uniform3f(u("uAccent"), ...this.accent)
+    this.paint(u)
+    const { fill } = PALETTES[this.look.color]
+    gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
     gl.uniform1f(u("uFlat"), this.flat)
     // The column's three widths (lib/layout.ts); a phone's fills the screen,
     // and its shots are dimmer already.
@@ -835,77 +834,57 @@ export class Film {
     }
   }
 
-  /** The star's two sides over the field's grid; the shader cuts the outline. */
-  private build(field: ReturnType<typeof markField>) {
+  private paint(at: Program["at"]) {
     const { gl } = this
-    const { cols, rows, data, span } = field
-    const across = cols
-    const down = rows
-    const inner = (at: number) => data[at * 4 + 3]! > 0.5
-    // Where the outline crosses the grid, between a cell in and a cell out.
-    const outline: [number, number][] = []
-    for (let j = 0; j < rows - 1; j++)
-      for (let i = 0; i < cols - 1; i++) {
-        const at = j * cols + i
-        for (const [next, x, y] of [
-          [at + 1, 1, 0],
-          [at + cols, 0, 1],
-        ] as const) {
-          if (inner(at) === inner(next)) continue
-          const a = data[at * 4 + 3]!
-          const t = (0.5 - a) / (data[next * 4 + 3]! - a)
-          outline.push([i + x * t, j + y * t])
-        }
-      }
-    // Cells just outside move onto the outline, so the star ends there.
-    const place = new Float32Array(cols * rows * 2)
-    const inside: boolean[] = []
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < cols; i++) {
-        const at = j * cols + i
-        let to: [number, number] = [i, j]
-        if (!inner(at)) {
-          let best = 4
-          for (const point of outline) {
-            const d = (point[0] - i) ** 2 + (point[1] - j) ** 2
-            if (d < best) [best, to] = [d, point]
-          }
-        }
-        place.set(to, at * 2)
-        inside.push(inner(at))
-      }
-    const points: number[] = []
-    for (const side of [1, -1])
-      for (let at = 0; at < cols * rows; at++)
-        points.push(
-          (((place[at * 2]! + 0.5) / cols) * 2 - 1) * span[0],
-          (((place[at * 2 + 1]! + 0.5) / rows) * 2 - 1) * span[1],
-          side * THICK * Math.sqrt(Math.max(0, data[at * 4]!)),
-          side
-        )
-    const faces: number[] = []
-    for (let k = 0; k < 2; k++)
-      for (let j = 0; j < down - 1; j++)
-        for (let i = 0; i < across - 1; i++) {
-          const a = (k * down + j) * across + i
-          const quad = [a, a + 1, a + across, a + across + 1] as const
-          if (!quad.some((v) => inside[v % inside.length])) continue
-          faces.push(quad[0], quad[1], quad[2], quad[1], quad[3], quad[2])
-        }
+    const { key, fill, third } = PALETTES[this.look.color]
+    gl.uniform3fv(at("uKey"), key.flat())
+    gl.uniform3fv(at("uFill"), fill.flat())
+    gl.uniform3f(at("uThird"), ...third)
+  }
+
+  private build() {
+    const { gl } = this
+    const { points, faces } = starMesh(SHAPES[this.look.shape] ?? SHAPES[0]!)
     const array = gl.createVertexArray()!
     gl.bindVertexArray(array)
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0)
+    gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW)
+    for (const at of [0, 1]) {
+      gl.enableVertexAttribArray(at)
+      gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 24, at * 12)
+    }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(
-      gl.ELEMENT_ARRAY_BUFFER,
-      new Uint32Array(faces),
-      gl.STATIC_DRAW
-    )
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, faces, gl.STATIC_DRAW)
     gl.bindVertexArray(null)
     return { array, count: faces.length }
+  }
+
+  /**
+   * Stop at one moment, for pictures that compare: the same turn, light and
+   * grain every time. `front` faces the star forward, as the logo is.
+   */
+  still(time: number, front = false) {
+    cancelAnimationFrame(this.raf)
+    this.shot = { ...this.want() }
+    this.home = this.view === "home" ? 1 : 0
+    this.shown = 1
+    this.time = time
+    this.turn = [0, 0, 0, 1]
+    this.angle = 2.5
+    this.shift = [0.3, 0.7]
+    const { motion } = this
+    this.motion = motion && !front
+    this.draw()
+    this.motion = motion
+  }
+
+  /** The shot this page asks for. */
+  private want(): Shot {
+    const tall = this.width <= this.height
+    const shot = SHOTS[this.take][this.view][tall ? "tall" : "wide"]
+    const shape = SHAPES[this.look.shape]
+    if (this.take !== "a" || this.view !== "home" || !shape) return shot
+    return { ...shot, size: shape.size[tall ? 1 : 0] }
   }
 
   private local(event: { clientX: number; clientY: number }) {
@@ -1037,58 +1016,6 @@ function toMatrix([x, y, z, w]: Turn) {
     2 * (y * z - x * w),
     1 - 2 * (x * x + y * y),
   ])
-}
-
-/**
- * The mark as a cushion: inside its outline, solve for a skin pushed up
- * evenly from below (the Laplacian is constant, the outline is held at 0).
- * The square root of that is a round body with no creases. Rows run bottom
- * to top. Each cell keeps the skin, its slope and the outline's coverage.
- */
-function markField() {
-  const svg = sceneFile.shape.svg
-  const path = new Path2D(/ d="([^"]+)"/.exec(svg)![1])
-  const ratio = 3615 / 4096
-  const cols = GRID + PAD * 2
-  const rows = Math.round(GRID * ratio) + PAD * 2
-  const canvas = document.createElement("canvas")
-  canvas.width = cols
-  canvas.height = rows
-  const ctx = canvas.getContext("2d", { willReadFrequently: true })!
-  // Rows bottom to top.
-  ctx.setTransform(GRID / 4096, 0, 0, -GRID / 4096, PAD, rows - PAD)
-  ctx.fill(path)
-  const pixels = ctx.getImageData(0, 0, cols, rows).data
-  const count = cols * rows
-  const cover = new Float32Array(count)
-  const inner: number[] = []
-  for (let i = 0; i < count; i++) {
-    cover[i] = pixels[i * 4 + 3]! / 255
-    if (cover[i]! > 0.5) inner.push(i)
-  }
-  const skin = new Float32Array(count)
-  for (let round = 0; round < 260; round++)
-    for (const i of inner) {
-      const next =
-        (skin[i - 1]! + skin[i + 1]! + skin[i - cols]! + skin[i + cols]! + 1) /
-        4
-      skin[i]! += (next - skin[i]!) * 1.93
-    }
-  let top = 0
-  for (const i of inner) top = Math.max(top, skin[i]!)
-  for (const i of inner) skin[i]! /= top
-  const span: [number, number] = [cols / GRID, rows / GRID]
-  const perUnit = GRID / 2
-  const data = new Float32Array(count * 4)
-  for (let j = 1; j < rows - 1; j++)
-    for (let i = 1; i < cols - 1; i++) {
-      const at = j * cols + i
-      data[at * 4] = skin[at]!
-      data[at * 4 + 1] = ((skin[at + 1]! - skin[at - 1]!) / 2) * perUnit
-      data[at * 4 + 2] = ((skin[at + cols]! - skin[at - cols]!) / 2) * perUnit
-      data[at * 4 + 3] = cover[at]!
-    }
-  return { cols, rows, data, span }
 }
 
 /**

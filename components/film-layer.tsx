@@ -3,40 +3,54 @@
 import { usePathname } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 
-import type { Film, Take, View } from "@/lib/film"
+import type { Film, Look, Take, View } from "@/lib/film"
+import { PALETTES, type ColorName } from "@/lib/film-colors"
 import { useReducedMotion } from "@/hooks/use-reduced-motion"
 
-const KEY = "film-take"
+const KEY = "film-look"
+
+/** What `?film=a` shows with nothing else said. */
+const FIRST: Look = { shape: 1, grain: 2, color: "ember" }
 
 /**
- * www-dev only (#294): `?film=a`, `b` or `c` puts the site in a take, kept
- * for the tab as links carry no query; `?film=off` leaves it.
+ * www-dev only (#294): `?film=a` puts the site in the film look, and `shape`
+ * (1, 2), `grain` (1, 2) and `color` (a name in lib/film-colors.ts) change
+ * it, in any mix. The tab keeps them, as links carry no query; `?film=off`
+ * leaves it. 0 is the first round's shape and grain, `b` and `c` its other
+ * takes.
  */
-export function filmTake(): Take | null {
+function filmAsked(): { take: Take; look: Look } | null {
   // Other trials live under /dev, and are judged on the plain site.
   if (window.location.pathname.startsWith("/dev/")) return null
   try {
-    const asked = new URLSearchParams(window.location.search).get("film")
-    if (asked !== null) {
-      if (/^[abc]$/.test(asked)) sessionStorage.setItem(KEY, asked)
-      else sessionStorage.removeItem(KEY)
+    const asked = new URLSearchParams(window.location.search)
+    if (asked.has("film")) sessionStorage.setItem(KEY, asked.toString())
+    const kept = new URLSearchParams(sessionStorage.getItem(KEY) ?? "")
+    const take = kept.get("film")
+    if (take !== "a" && take !== "b" && take !== "c") return null
+    if (take !== "a")
+      return { take, look: { shape: 0, grain: 0, color: "ember" } }
+    const step = (name: "shape" | "grain") =>
+      /^[012]$/.test(kept.get(name) ?? "")
+        ? Number(kept.get(name))
+        : FIRST[name]
+    const color = kept.get("color") ?? ""
+    return {
+      take,
+      look: {
+        shape: step("shape"),
+        grain: step("grain"),
+        color: color in PALETTES ? (color as ColorName) : FIRST.color,
+      },
     }
-    return sessionStorage.getItem(KEY) as Take | null
   } catch {
     return null
   }
 }
 
-/** Monday red to Sunday violet, as the mark today; Sunday first. */
-const WEEKDAY = [
-  [0.78, 0.49, 1],
-  [1, 0.35, 0.35],
-  [1, 0.88, 0.29],
-  [0.29, 0.87, 0.5],
-  [0.18, 0.83, 0.75],
-  [0.29, 0.66, 1],
-  [0.48, 0.48, 1],
-] as const
+export function filmTake(): Take | null {
+  return filmAsked()?.take ?? null
+}
 
 function viewOf(pathname: string): View {
   if (pathname === "/") return "home"
@@ -78,7 +92,12 @@ export function FilmLayer() {
       if (gone) return
       let film: Film
       try {
-        film = new Film(canvas, take, getComputedStyle(canvas).fontFamily)
+        film = new Film(
+          canvas,
+          take,
+          filmAsked()!.look,
+          getComputedStyle(canvas).fontFamily
+        )
       } catch (error) {
         console.error(error)
         return
@@ -101,9 +120,7 @@ export function FilmLayer() {
       resize = new ResizeObserver(() => film.resize())
       resize.observe(canvas)
       film.setMotion(!latest.current.reducedMotion)
-      film.setView(viewOf(latest.current.pathname), [
-        ...WEEKDAY[new Date().getDay()]!,
-      ])
+      film.setView(viewOf(latest.current.pathname))
       document.fonts?.ready.then(() => film.drawAtlas())
     })
     return () => {
@@ -117,9 +134,7 @@ export function FilmLayer() {
   useEffect(() => {
     latest.current = { pathname, reducedMotion }
     filmRef.current?.setMotion(!reducedMotion)
-    filmRef.current?.setView(viewOf(pathname), [
-      ...WEEKDAY[new Date().getDay()]!,
-    ])
+    filmRef.current?.setView(viewOf(pathname))
   }, [pathname, reducedMotion])
 
   if (!take) return null
