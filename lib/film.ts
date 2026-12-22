@@ -25,6 +25,8 @@ export type View = "home" | "work" | "info" | "project" | "other"
 export type Look = { shape: number; grain: number; color: ColorName }
 /** How much wider a character cell and a clump of grain are, by `grain`. */
 const COARSE = [1, 1.5, 2]
+/** Bigger clumps read weaker: this keeps the grain as strong as at first. */
+const STRONGER = [1, 1.09, 1.28]
 
 /** Frames of grain per second, as film. */
 const GRAIN_FPS = 12
@@ -725,7 +727,7 @@ export class Film {
     const shown = this.shown
     gl.uniform1f(u("uIn"), shown * shown * (3 - 2 * shown))
     gl.uniform2f(u("uShift"), ...this.shift)
-    gl.uniform1f(u("uGrainScale"), 11)
+    gl.uniform1f(u("uGrainScale"), 11 * (STRONGER[this.look.grain] ?? 1))
     // A phone is held nearer and its pixels are finer.
     gl.uniform1f(
       u("uGrainSize"),

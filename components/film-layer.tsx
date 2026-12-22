@@ -10,7 +10,7 @@ import { useReducedMotion } from "@/hooks/use-reduced-motion"
 const KEY = "film-look"
 
 /** What `?film=a` shows with nothing else said. */
-const FIRST: Look = { shape: 1, grain: 2, color: "ember" }
+const FIRST: Look = { shape: 1, grain: 2, color: "honey" }
 
 /**
  * www-dev only (#294): `?film=a` puts the site in the film look, and `shape`

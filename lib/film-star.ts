@@ -20,8 +20,8 @@ export type StarShape = {
 
 export const SHAPES: StarShape[] = [
   { grow: 0, wall: 0, edge: 0, dome: 0, balloon: 0.42, size: [0.5, 0.5] },
-  { grow: 0.05, wall: 0.16, edge: 0.09, dome: 0.05, size: [0.58, 0.66] },
-  { grow: 0.22, wall: 0.3, edge: 0.12, dome: 0.08, size: [0.62, 0.7] },
+  { grow: 0.09, wall: 0.2, edge: 0.09, dome: 0.05, size: [0.6, 0.74] },
+  { grow: 0.25, wall: 0.32, edge: 0.12, dome: 0.08, size: [0.64, 0.78] },
 ]
 
 /** The grid across the mark, and the clear cells around it. */
