@@ -161,20 +161,40 @@ function toRgb({ l, c, h }: Oklch): Rgb {
   ].map((v) => gamma(Math.min(1, Math.max(0, v)))) as Rgb
 }
 
-/** The strongest colour a screen has in each hue: once round the RGB cube. */
-const STRONGEST = Array.from({ length: 720 }, (_, i) => {
+/** The strongest colours a screen has: once round the RGB cube. */
+const RIM = Array.from({ length: 720 }, (_, i) => {
   const at = i / 120
   const rise = (from: number) =>
     Math.min(1, Math.max(0, 2 - Math.abs(((at - from + 9) % 6) - 3)))
   return toOklch([rise(0), rise(2), rise(4)])
-}).sort((a, b) => a.h - b.h)
+})
+
+/** Degrees from one hue to another, the short way. */
+const turnTo = (from: number, to: number) => ((to - from + 540) % 360) - 180
+
+/**
+ * The strongest colour of each degree of hue, averaged with its neighbours.
+ * The rim itself folds back at blue, where a slow drift would jump; and its
+ * greens glare next to every set here, so they give up a quarter.
+ */
+const STRONGEST = Array.from({ length: 360 }, (_, h) => {
+  let sum = 0
+  let l = 0
+  let c = 0
+  for (const one of RIM) {
+    const near = Math.exp(-((turnTo(h, one.h) / 7) ** 2) / 2)
+    sum += near
+    l += one.l * near
+    c += one.c * near
+  }
+  const green = Math.exp(-((turnTo(h, 132) / 20) ** 2) / 2)
+  return { l: l / sum, c: (c / sum) * (1 - 0.25 * green) }
+})
 
 function strongest(h: number) {
-  const next = STRONGEST.findIndex((one) => one.h >= h)
-  const b = STRONGEST[Math.max(0, next)]!
-  const a = STRONGEST.at(next - 1)!
-  const wide = (b.h - a.h + 360) % 360 || 1
-  const t = Math.min(1, ((h - a.h + 360) % 360) / wide)
+  const a = STRONGEST[Math.floor(h) % 360]!
+  const b = STRONGEST[(Math.floor(h) + 1) % 360]!
+  const t = h % 1
   return { l: a.l + (b.l - a.l) * t, c: a.c + (b.c - a.c) * t }
 }
 
@@ -186,8 +206,7 @@ function toMix(rgb: Rgb): Mix {
 }
 
 function between(a: Mix, b: Mix, t: number): Rgb {
-  const way = ((b.h - a.h + 540) % 360) - 180
-  const h = (a.h + way * t + 360) % 360
+  const h = (a.h + turnTo(a.h, b.h) * t + 360) % 360
   const pure = a.pure + (b.pure - a.pure) * t
   const top = strongest(h)
   return toRgb({

@@ -1,6 +1,6 @@
 /**
  * The decode timing of the page's own characters: the home's mark
- * (lib/ascii-mark.ts) resolves on it. A frontier crosses from left to right,
+ * resolves on it. A frontier crosses from left to right,
  * each column a little early or late, each cell a little more, and cells
  * about to resolve flicker through random glyphs.
  */
