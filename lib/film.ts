@@ -24,34 +24,35 @@ const TILE = 320
 const TILE_SCALE = 2
 const LEVELS = 7
 
-type Shot = { x: number; y: number; size: number; light: number }
-
 /**
  * The star's place (in shares of the viewport from its middle), its width
  * (a share of the shorter side) and how much light reaches the page.
  */
-const SHOTS: Record<View, { wide: Shot; tall: Shot }> = {
-  home: {
-    wide: { x: 0, y: 0, size: 0.6, light: 1 },
-    tall: { x: 0, y: 0, size: 0.74, light: 1 },
-  },
-  // On the inner pages the star is out of frame: only its light comes in.
-  work: aside(1, -0.62, 0.6, 0.55),
-  info: aside(-1, -0.62, 0.6, 0.55),
-  project: aside(1, 0.62, 0.6, 0.55),
-  other: {
-    wide: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
-    tall: { x: 0, y: -0.86, size: 0.6, light: 0.5 },
-  },
-}
+type Shot = { x: number; y: number; size: number; light: number }
 
-/** Out of frame to one side (1 right, -1 left), whatever the window's shape. */
-function aside(way: number, y: number, size: number, light: number) {
-  return {
-    wide: { x: way * 0.82, y, size, light },
-    tall: { x: way * 1.02, y, size, light },
-  }
+/**
+ * Home, the star is in the middle. On every other page it waits at one side
+ * (-1 left, 1 right), half out of frame, and lights the page from there.
+ */
+const HOME = { wide: 0.6, tall: 0.74 }
+const ASIDE: Record<Exclude<View, "home">, { side: number; y: number }> = {
+  work: { side: -1, y: -0.02 },
+  project: { side: -1, y: 0.06 },
+  info: { side: 1, y: 0.02 },
+  other: { side: 1, y: 0.06 },
 }
+const ASIDE_SIZE = 0.62
+const ASIDE_LIGHT = 0.9
+
+/** Half the text column by the page's width (lib/layout.ts). */
+const columnOf = (width: number) =>
+  width < 640 ? width / 2 : width < 1024 ? 288 : width < 1536 ? 384 : 512
+
+/**
+ * How fast the star follows the page: it is 98% there after half a second.
+ * A spring, so a page change on the way turns it around without a jolt.
+ */
+const PULL = 12
 
 const HEAD = /* glsl */ `#version 300 es
 precision highp float;
@@ -196,7 +197,8 @@ uniform float uIn;
 uniform vec2 uShift;
 uniform float uGrainScale;
 uniform float uGrainSize;
-uniform float uHome;
+uniform float uHome;       // 1 at home, 0 on the other pages, between on the way
+uniform float uText;       // 1 where the page has text over the film
 uniform vec3 uTint;        // the dark of the page, from the colours
 uniform float uFlat;
 uniform float uColumn;     // half the text column, 0 where there is none
@@ -216,13 +218,16 @@ void main() {
   float light = uShot.w * uIn * mix(0.3, 1.0, smoothstep(36.0, 170.0, min(p.y, uSize.y - p.y)));
   // Beside the column the light is free; on it, the text comes first. A
   // phone's column is the whole screen.
-  float text = (1.0 - uHome) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
+  float home = clamp(uHome, 0.0, 1.0);
+  float text = clamp(uText, 0.0, 1.0) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
   if (uColumn > 0.0) light *= 1.0 - 0.45 * text;
+  // So does the text in the corners, on the top and bottom lines.
+  text = max(text, clamp(uText, 0.0, 1.0) * (1.0 - smoothstep(64.0, 120.0, min(p.y, uSize.y - p.y))));
   float strength = 1.0;                // of the grain
   vec3 page = uTint;
   page = over(page, far.rgb * 0.55 * light + glow.rgb * 0.18 * light);
   // Out of frame, the star still lights its corner of the page.
-  float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - uHome);
+  float reach = exp(-max(r - 0.9, 0.0) * 1.25) * (1.0 - home);
   page = over(page, mix(coolRamp(0.42), warmRamp(0.40), warm) * reach * 0.9 * light);
   vec2 at = floor(p / uCell);
   vec2 mid = (at + 0.5) * uCell / uSize;
@@ -243,14 +248,14 @@ void main() {
   // steps of a slow gradient.
   strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.26, 1.0);
 
-  if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, uHome); }
+  if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, home); }
   // However the star turns, the light behind text stays under a ceiling that
   // keeps the dimmest text above 4.5:1.
   float lum = max(dot(page, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
   if (uFlat == 0.0) page *= mix(1.0, 0.16 * (1.0 - exp(-lum / 0.16)) / lum, text);
   float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
   float n = (texture(uGrain, p / (TILE * uGrainSize) + uShift).r - 0.5) * 6.375;
-  float grain = n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
+  float grain = n * uGrainScale * strength * mix(0.7, 1.0, home) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
   // Three sigma of the loudest grain there is: whatever goes wrong above, it
   // can never cover the text.
   page += clamp(grain, -0.17, 0.17);
@@ -294,6 +299,9 @@ export class Film {
   private shot: Shot | null = null
   private offset: [number, number] = [0, 0]
   private home = 1
+  private text = 0
+  /** The speed of each part of the shot, and of `home`. */
+  private speed = { x: 0, y: 0, size: 0, light: 0, home: 0 }
   private motion = true
   private raf = 0
   private last = 0
@@ -477,7 +485,11 @@ export class Film {
     this.raf = requestAnimationFrame(this.tick)
     if (!this.width) return
     const want = this.want()
-    const moving = !this.shot || far(this.shot, want) || this.shown < 1
+    const moving =
+      !this.shot ||
+      far(this.shot, want) ||
+      Math.abs(this.speed.x) + Math.abs(this.speed.y) > 2e-3 ||
+      this.shown < 1
     const frame = Math.floor((now / 1000) * GRAIN.fps)
     // The star sways at film rate too, and follows a hand at the screen's.
     const [away, down] = this.carried?.() ?? [0, 0]
@@ -485,7 +497,7 @@ export class Film {
       !!this.drag || Math.hypot(...this.spin) > 1e-2 || !!away || !!down
     if (this.motion && !moving && !held && now - this.last < 1000 / FPS - 4)
       return
-    // Away from the home only the grain and the fog move, at film rate.
+    // Away from the home the star turns at film rate, with the grain.
     if (
       this.motion &&
       this.view !== "home" &&
@@ -503,16 +515,28 @@ export class Film {
       this.grainFrame = frame
       this.shift = [Math.random(), Math.random()]
     }
-    const ease = this.motion ? 1 - Math.exp(-3.2 * dt) : 1
+    const home = this.view === "home" ? 1 : 0
     // The first frame is already the page's own, not on its way from home.
     if (!this.shot) {
       this.shot = { ...want }
-      this.home = this.view === "home" ? 1 : 0
+      this.home = home
+      this.text = 1 - home
     }
     this.offset = [away, down]
-    for (const key of ["x", "y", "size", "light"] as const)
-      this.shot[key] += (want[key] - this.shot[key]) * ease
-    this.home += ((this.view === "home" ? 1 : 0) - this.home) * ease
+    if (this.motion) {
+      const { shot, speed } = this
+      for (const key of ["x", "y", "size", "light"] as const)
+        [shot[key], speed[key]] = follow(shot[key], speed[key], want[key], dt)
+      const [to, rate] = follow(this.home, speed.home, home, dt)
+      this.home = Math.min(1, Math.max(0, to))
+      speed.home = rate
+      // Text is there at once, so its shade is too: the star passes under it.
+      this.text += (1 - home - this.text) * (1 - Math.exp(-30 * dt))
+    } else {
+      this.shot = { ...want }
+      this.home = home
+      this.text = 1 - home
+    }
     this.shown = this.motion ? Math.min(1, this.shown + gone / 0.9) : 1
     if (this.motion) this.time += dt
     const rate = Math.hypot(...this.spin)
@@ -647,16 +671,13 @@ export class Film {
       width < 640 ? GRAIN.size.phone : GRAIN.size.screen
     )
     gl.uniform1f(u("uHome"), this.home)
+    gl.uniform1f(u("uText"), this.text)
     this.paint(u)
     const { fill } = this.palette
     gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
     gl.uniform1f(u("uFlat"), this.flat)
-    // The column's three widths (lib/layout.ts); a phone's fills the screen,
-    // and its shots are dimmer already.
-    gl.uniform1f(
-      u("uColumn"),
-      width < 640 ? 0 : width < 1024 ? 288 : width < 1536 ? 384 : 512
-    )
+    // A phone's column fills the screen.
+    gl.uniform1f(u("uColumn"), width < 640 ? 0 : columnOf(width))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     this.onDraw?.()
   }
@@ -781,6 +802,7 @@ export class Film {
     cancelAnimationFrame(this.raf)
     this.shot = { ...this.want() }
     this.home = this.view === "home" ? 1 : 0
+    this.text = 1 - this.home
     this.shown = 1
     this.time = time
     this.pinned = place
@@ -795,7 +817,26 @@ export class Film {
 
   /** The shot this page asks for. */
   private want(): Shot {
-    return SHOTS[this.view][this.width > this.height ? "wide" : "tall"]
+    const { view, width, height } = this
+    if (view === "home")
+      return {
+        x: 0,
+        y: 0,
+        size: width > height ? HOME.wide : HOME.tall,
+        light: 1,
+      }
+    const { side, y } = ASIDE[view]
+    // Half of it shows where the margin has room; a narrow margin pushes it
+    // out until it clears the text.
+    const half = (Math.min(width, height) * ASIDE_SIZE) / 2
+    const margin = width / 2 - columnOf(width)
+    const out = Math.max(0, half * 1.05 - margin)
+    return {
+      x: side * (0.5 + out / width),
+      y,
+      size: ASIDE_SIZE,
+      light: ASIDE_LIGHT,
+    }
   }
 
   /** The part of the page the star covers; the screen saver bounces it. */
@@ -897,6 +938,21 @@ function far(a: Shot, b: Shot) {
   return (
     Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.size - b.size) > 2e-3
   )
+}
+
+/**
+ * One step of a critically damped spring from `at`, moving at `speed`, to
+ * `goal`. It is the exact motion, so a slow frame lands where many quick ones
+ * would.
+ */
+function follow(at: number, speed: number, goal: number, dt: number) {
+  const gap = at - goal
+  const push = speed + PULL * gap
+  const fade = Math.exp(-PULL * dt)
+  return [
+    goal + (gap + push * dt) * fade,
+    (speed - PULL * push * dt) * fade,
+  ] as const
 }
 
 function toward(x: number, y: number, z: number): Vec3 {

@@ -32,10 +32,17 @@ const browser = await chromium.launch({
 })
 const tool = await browser.newPage()
 
-/** The mean of a picture and how far neighbours 8 px apart differ. */
+/** The mean of what lies behind the text and how far neighbours 8 px apart differ. */
 async function measure(page, size) {
+  // The text's column (lib/layout.ts); the star itself waits beside it.
+  const width = size.width < 640 ? size.width : 704
   const picture = await page.screenshot({
-    clip: { x: 0, y: 150, width: size.width, height: size.height - 300 },
+    clip: {
+      x: (size.width - width) / 2,
+      y: 150,
+      width,
+      height: size.height - 300,
+    },
     scale: "css",
   })
   return tool.evaluate(async (data) => {

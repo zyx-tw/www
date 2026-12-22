@@ -218,8 +218,8 @@ export function CornerMenu({
 
 /**
  * Whether a page's text can pass under the corners: true while the column
- * (the page's <main>, less its padding) reaches across the words of a top
- * corner. A wide screen leaves the column between the corners, so they stay
+ * (the page's <main>, less its padding) reaches across the words of a corner,
+ * top or bottom. A wide screen leaves the column between the corners, so they stay
  * clear overlays and the page scrolls under them; a narrow one runs it under
  * them, so the top corners need their band and the bottom ones close the
  * page. Pass the result as `scrolls` to TopCorners and BottomCorners. It is
@@ -233,6 +233,7 @@ export function useColumnUnderCorners(active = true, key?: unknown) {
     if (!active) return
     const measure = () => {
       const header = document.querySelector('header[data-slot="corner-band"]')
+      const footer = document.querySelector("footer[data-screensaver-hide]")
       const main = document.querySelector("main")
       if (!header || !main) return
       const box = main.getBoundingClientRect()
@@ -241,7 +242,7 @@ export function useColumnUnderCorners(active = true, key?: unknown) {
       const right = box.right - parseFloat(style.paddingRight)
       const range = document.createRange()
       setUnder(
-        Array.from(header.children).some((corner) => {
+        [...header.children, ...(footer?.children ?? [])].some((corner) => {
           range.selectNodeContents(corner)
           const words = range.getBoundingClientRect()
           return words.width > 0 && words.left < right && words.right > left

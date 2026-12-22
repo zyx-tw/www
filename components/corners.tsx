@@ -50,7 +50,8 @@ export const cornerLink =
 /**
  * A nav label in brackets, as in a terminal menu: the brackets show on the
  * current page only. They hang outside the label, so the label's own text
- * lines up with the corner's edge and nothing shifts on navigation; a nav of
+ * lines up with the corner's edge; on the last label's own page `corner-nav`
+ * moves it in by its bracket, so what is drawn still ends there. A nav of
  * these takes `gap-7`, room for a bracket on either side of the gap.
  */
 export function CornerLabel({
@@ -140,7 +141,15 @@ export type Crumb = { label: string; href?: string }
  * the last step shows, and it truncates rather than reach the page nav; with
  * a nav that does not fold, a phone shows no trail at all.
  */
-function Trail({ trail, phone }: { trail: Crumb[]; phone: boolean }) {
+function Trail({
+  trail,
+  phone,
+  link: Link,
+}: {
+  trail: Crumb[]
+  phone: boolean
+  link: React.ElementType
+}) {
   return (
     <nav
       aria-label="Breadcrumb"
@@ -158,9 +167,9 @@ function Trail({ trail, phone }: { trail: Crumb[]; phone: boolean }) {
                 /
               </span>
               {href && !last ? (
-                <a href={href} className={cornerLink}>
+                <Link href={href} className={cornerLink}>
                   {label}
-                </a>
+                </Link>
               ) : (
                 <span aria-current="page" className="truncate uppercase">
                   {label}
@@ -182,6 +191,7 @@ function Trail({ trail, phone }: { trail: Crumb[]; phone: boolean }) {
  */
 export function TopCorners({
   home = "https://www.zyx.tw",
+  link: Link = "a",
   label = "zyx.tw",
   markTip = home.startsWith("/") ? "Home" : new URL(home).host,
   trail,
@@ -192,6 +202,11 @@ export function TopCorners({
   className,
 }: {
   home?: string
+  /**
+   * What draws the mark's and the trail's links: a router's own link, so a
+   * page change keeps the page alive. A plain <a> reloads it.
+   */
+  link?: React.ElementType
   /** The mark's accessible name. */
   label?: string
   markTip?: React.ReactNode
@@ -240,24 +255,27 @@ export function TopCorners({
         )}
       >
         <CornerTip tip={markTip}>
-          <a
+          <Link
             href={home}
             aria-label={label}
             className="group shrink-0 outline-offset-4 focus-visible:outline-2"
           >
             {/* 20 px tall, the corners' line height. */}
             <ZyxMark className="h-5 w-auto group-hover:-scale-x-100 motion-safe:transition-transform motion-safe:duration-overlay" />
-          </a>
+          </Link>
         </CornerTip>
         {trail && trail.length > 0 && (
-          <Trail trail={trail} phone={foldNav || !nav} />
+          <Trail trail={trail} phone={foldNav || !nav} link={Link} />
         )}
       </Corner>
       {nav && (
-        <Corner at="top-right" className={className}>
+        <Corner
+          at="top-right"
+          className={cn(!foldNav && "corner-nav", className)}
+        >
           {foldNav ? (
             <>
-              <div className="flex max-sm:hidden">{nav}</div>
+              <div className="corner-nav flex max-sm:hidden">{nav}</div>
               <CornerMenu
                 linkClassName={cornerLink}
                 className="sm:hidden"
