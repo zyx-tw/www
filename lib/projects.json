@@ -786,38 +786,43 @@
         }
       ],
       "how": {
-        "figure": {
-          "kind": "diagram",
-          "wide": [
-            "  Claude Code, Codex",
-            "       │ MCP over HTTPS, signed in with the lab account",
-            "╭──────┴───────────────────────────────────────────╮",
-            "│ CONTROL PLANE                         Go, SQLite │",
-            "│ checks the quota and runs each request as a job  │",
-            "╰──────┬─────────────────┬─────────────────┬───────╯",
-            "       │                 │                 │",
-            "╭──────┴───────╮ ╭───────┴──────╮ ╭────────┴─────╮",
-            "│ PROXMOX VE   │ │ NETWORK      │ │ GATEWAY      │",
-            "│ VMs and      │ │ EVPN, VXLAN  │ │ Caddy, HTTPS │",
-            "│ containers   │ │ WireGuard    │ │ TCP and UDP  │",
-            "╰──────────────╯ ╰──────────────╯ ╰──────────────╯"
+        "flow": {
+          "rows": [
+            {
+              "boxes": [
+                {
+                  "name": "Your AI agent",
+                  "text": "Claude Code, Codex"
+                }
+              ]
+            },
+            {
+              "via": "MCP over HTTPS, signed in with the lab account",
+              "boxes": [
+                {
+                  "name": "Carrel",
+                  "text": "Checks the quota and runs each request as a job"
+                }
+              ]
+            },
+            {
+              "boxes": [
+                {
+                  "name": "Machines",
+                  "text": "VMs and containers on Proxmox VE"
+                },
+                {
+                  "name": "Network",
+                  "text": "EVPN, VXLAN and WireGuard"
+                },
+                {
+                  "name": "Gateway",
+                  "text": "HTTPS, TCP and UDP through Caddy"
+                }
+              ]
+            }
           ],
-          "narrow": [
-            "  Claude Code, Codex",
-            "       │ MCP",
-            "╭──────┴───────────────╮",
-            "│ CONTROL PLANE        │",
-            "│ Go, SQLite           │",
-            "╰─┬────────────────────╯",
-            "  ├─ PROXMOX VE",
-            "  │  VMs and containers",
-            "  ├─ NETWORK",
-            "  │  EVPN, VXLAN, WireGuard",
-            "  ╰─ GATEWAY",
-            "     Caddy, HTTPS, ports"
-          ],
-          "alt": "An agent reaches Carrel's control plane over MCP. The control plane, written in Go, drives Proxmox VE for machines, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports).",
-          "code": true
+          "alt": "An agent reaches Carrel's control plane over MCP. The control plane, written in Go, drives Proxmox VE for machines, the network (EVPN, VXLAN, WireGuard) and the gateway (Caddy for HTTPS, plus TCP and UDP ports)."
         },
         "points": [
           {
@@ -880,34 +885,39 @@
         }
       ],
       "how": {
-        "figure": {
-          "kind": "diagram",
-          "wide": [
-            "╭─────────────╮   ╭──────────────────────╮   ╭─────────────╮",
-            "│ SENSORIUM   │──>│ GOLEM                │──>│ AGENTS      │",
-            "│ logs, spans │   │ rules find it        │   │ webhook     │",
-            "│ and metrics │   │ a model explains it  │   │ or pull     │",
-            "╰─────────────╯   ╰──────────┬───────────╯   ╰─────────────╯",
-            "                             │ probes",
-            "                       public addresses"
+        "flow": {
+          "rows": [
+            {
+              "boxes": [
+                {
+                  "name": "Sensorium",
+                  "text": "Logs, spans and metrics"
+                },
+                {
+                  "name": "Public addresses",
+                  "text": "Opened to see if they answer"
+                }
+              ]
+            },
+            {
+              "boxes": [
+                {
+                  "name": "Golem",
+                  "text": "Rules find the problem, a model explains it"
+                }
+              ]
+            },
+            {
+              "via": "Webhook or pull",
+              "boxes": [
+                {
+                  "name": "Agents",
+                  "text": "Decide what to do"
+                }
+              ]
+            }
           ],
-          "narrow": [
-            "╭───────────────────────╮",
-            "│ SENSORIUM             │",
-            "│ logs, spans, metrics  │",
-            "╰───────────┬───────────╯",
-            "╭───────────┴───────────╮",
-            "│ GOLEM                 │",
-            "│ rules find it         │",
-            "│ a model explains it   │",
-            "╰───────────┬───────────╯",
-            "╭───────────┴───────────╮",
-            "│ AGENTS                │",
-            "│ webhook or pull       │",
-            "╰───────────────────────╯"
-          ],
-          "alt": "Golem reads logs, spans and metrics from Sensorium and probes public addresses. Rules find a problem, a model explains it, and agents receive it by webhook or by pulling.",
-          "code": true
+          "alt": "Golem reads logs, spans and metrics from Sensorium and probes public addresses. Rules find a problem, a model explains it, and agents receive it by webhook or by pulling."
         },
         "points": [
           {

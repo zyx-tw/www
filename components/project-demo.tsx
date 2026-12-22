@@ -14,7 +14,7 @@ const STEP_MS = 5000
  * A project's picture and its demo in one frame: the real thing, in up to 3
  * steps. While it is on screen it goes through them by itself, until a
  * reader picks one. Reduced motion never plays by itself. A project with one
- * picture shows it alone. The frame is 8:5, and 4:5 on a phone, where a
+ * picture shows it alone. The frame is 2:1, and 10:11 on a phone, where a
  * picture taken at a phone's width keeps its text readable. The pictures cut
  * from one to the next: a fade would lay one screen's text over another's.
  */
@@ -55,7 +55,7 @@ export function ProjectDemo({
 
   return (
     <div ref={rootRef} data-slot="project-demo" className={className}>
-      <div className="relative aspect-4/5 w-full overflow-hidden rounded-control bg-muted sm:aspect-8/5">
+      <div className="relative aspect-10/11 w-full overflow-hidden rounded-control bg-muted sm:aspect-2/1">
         {shots.map(({ src, phone, alt }, index) => (
           <picture key={src} aria-hidden={index !== active}>
             <source media="(width < 40rem)" srcSet={phone} />
@@ -74,7 +74,7 @@ export function ProjectDemo({
       </div>
       {many && (
         <>
-          <ol className="mt-5 flex flex-wrap gap-2">
+          <ol className="mt-(--lead) flex flex-wrap gap-2">
             {shots.map(({ src, label }, index) => {
               const current = index === active
               return (
@@ -87,7 +87,7 @@ export function ProjectDemo({
                       setActive(index)
                     }}
                   >
-                    {label}
+                    {index + 1} {label}
                   </Button>
                 </li>
               )
@@ -95,7 +95,7 @@ export function ProjectDemo({
           </ol>
           {/* Every step's line shares one cell, so the tallest sets the
               height and nothing below moves as the steps change. */}
-          <div className="mt-5 grid max-w-2xl">
+          <div className="mt-(--row) grid max-w-2xl">
             {shots.map(({ src, text }, index) => (
               <p
                 key={src}

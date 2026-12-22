@@ -42,6 +42,10 @@ const exempt = {
   // Black and white there are an alpha mask (the paper's deckled edge), not
   // colors anyone sees.
   "lib/card-scene.ts": ["color literal"],
+  // A drawing's boxes are content: the frame is what a line reaches.
+  "components/flow.tsx": [
+    "frame on a page (use spacing or border-t / border-b)",
+  ],
   // A copy of the ui registry's button (zyx-tw/ui): its press scales, so
   // its transition names scale with the colors.
   "components/ui/button.tsx": ["arbitrary value"],
@@ -148,6 +152,23 @@ const pageRules = [
   },
 ]
 
+// Space between things on a page has 4 steps and no others (lib/layout.ts):
+// the line (--text-leading), rows of one group (--row), a heading or a
+// picture and its text (--lead), and parts (--block). A file joins this list
+// when it is moved onto them; the room inside a control or a box is its own.
+const stepped = new Set([
+  "app/work/page.tsx",
+  "app/work/[slug]/page.tsx",
+  "components/hero.tsx",
+  "components/project-demo.tsx",
+  "components/rows.tsx",
+])
+const spacingRule = {
+  name: "spacing outside the 4 steps (use --row, --lead or --block)",
+  regex:
+    /(?<![\w-])-?(?:mt|mb|my|pt|pb|py|gap-y|space-y|leading)-(?!0\b)(?:\d|\[)[\w.\]]*/g,
+}
+
 const componentRoot = "components/ui/"
 
 async function* files(dir) {
@@ -172,6 +193,7 @@ for (const dir of scanned) {
       ...classRules,
       ...sourceRules,
       ...(isComponent || !file.endsWith(".tsx") ? [] : pageRules),
+      ...(stepped.has(file) ? [spacingRule] : []),
     ].filter(({ name }) => !waived?.includes(name))
     const lines = (await readFile(path, "utf8")).split("\n")
     lines.forEach((line, index) => {

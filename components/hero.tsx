@@ -42,7 +42,7 @@ export function Hero({
     <div className={className}>
       <div className={enterRow(1)}>{title}</div>
       {subtitle && (
-        <p className={cn("mt-3 text-muted-foreground", enterRow(2))}>
+        <p className={cn("mt-(--row) text-muted-foreground", enterRow(2))}>
           {subtitle}
         </p>
       )}

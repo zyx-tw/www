@@ -6,6 +6,7 @@ import { column, enterRow, page } from "@/lib/layout"
 
 import { Hero, HeroTitle } from "@/components/hero"
 import { DiagramFigure } from "@/components/figure-diagram"
+import { FlowFigure } from "@/components/flow"
 import { ProjectDemo } from "@/components/project-demo"
 import { ProjectObject } from "@/components/project-object"
 import { ProjectPicture } from "@/components/project-picture"
@@ -87,7 +88,7 @@ function Page({
       <Hero
         title={<HeroTitle text={project.name} />}
         subtitle={line}
-        className="pb-10"
+        className="pb-(--lead)"
       />
       <ProjectDemo shots={shots} className={enterRow(3)} />
 
@@ -97,14 +98,9 @@ function Page({
           className={cn("mt-(--block)", enterRow(4))}
         >
           <SectionTitle id="how-heading" title={PROJECT.how} />
-          {/* A box's line runs through the middle of its cell, half a cell in:
-              pulled back, it stands on the column's edge. */}
-          <DiagramFigure
-            diagram={how.figure}
-            className="mt-(--lead) -ml-1 **:text-foreground"
-          />
+          <FlowFigure flow={how.flow} className="mt-(--lead)" />
           <Rows
-            className="mt-10"
+            className="mt-(--lead)"
             rows={how.points.map(({ term, text }) => ({
               label: term,
               value: text,
@@ -173,7 +169,7 @@ export default async function Project({
           <>
             {project.purpose}
             {/* What is known about it, as under a note's title. */}
-            <span className="mt-3 flex flex-wrap gap-x-5 text-caption">
+            <span className="mt-(--row) flex flex-wrap gap-x-5 text-caption">
               <span>{project.year}</span>
               {project.stack.map((name) => (
                 <span key={name}>{name}</span>
@@ -181,7 +177,7 @@ export default async function Project({
             </span>
           </>
         }
-        className="pb-10"
+        className="pb-(--lead)"
       />
 
       <ProjectObject slug={project.slug} className={enterRow(3)} />
@@ -190,7 +186,7 @@ export default async function Project({
           open={screens}
           className={cn(
             cornerLink,
-            "mt-3 self-start max-lg:self-center",
+            "mt-(--row) self-start max-lg:self-center",
             enterRow(3)
           )}
         >
@@ -225,15 +221,15 @@ export default async function Project({
               src={section.figure.src}
               ratio={section.figure.ratio}
               alt={section.figure.alt}
-              className="mt-10"
+              className="mt-(--lead)"
             />
           )}
           {section.figure?.kind === "diagram" && (
-            <DiagramFigure diagram={section.figure} className="mt-10" />
+            <DiagramFigure diagram={section.figure} className="mt-(--lead)" />
           )}
           {section.points && (
             <Rows
-              className="mt-10"
+              className="mt-(--lead)"
               rows={section.points.map(({ term, text }) => ({
                 label: term,
                 value: text,

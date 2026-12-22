@@ -376,12 +376,13 @@ function projectPageMarkdown({ line, shots, how, part }: ProjectPage) {
       )
       .join("\n\n"),
     how &&
-      sectionMarkdown({
-        title: PROJECT.how,
-        body: [],
-        figure: how.figure,
-        points: how.points,
-      }),
+      [
+        `## ${PROJECT.how}`,
+        text(how.flow.alt),
+        how.points
+          .map(({ term, text: line }) => `- ${text(term)}: ${text(line)}`)
+          .join("\n"),
+      ].join("\n\n"),
     part && `## ${PROJECT.part}\n\n${text(part)}`,
   ].filter((block) => block !== undefined)
 }

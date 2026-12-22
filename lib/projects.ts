@@ -30,9 +30,9 @@ export type Section = {
 
 /** One step of a project's demo: a still, and what the person does or gets. */
 export type Shot = {
-  /** 8:5, 2560x1600, webp under public/work/<slug>/, demo data only. */
+  /** 2:1, 2560x1280, webp under public/work/<slug>/, demo data only. */
   src: string
-  /** 4:5, 1200x1500, the same moment at a phone's width. */
+  /** 10:11, 1200x1320, the same moment at a phone's width. */
   phone: string
   /** What it shows, for the Markdown twin and screen readers. */
   alt: string
@@ -40,6 +40,21 @@ export type Shot = {
   label?: string
   /** One line under the picture. */
   text?: string
+}
+
+/** A box in a project's drawing: what it is called, and what it does. */
+export type FlowNode = { name: string; text: string }
+
+/** How a project works, from the top down (components/flow.tsx). */
+export type Flow = {
+  rows: {
+    /** How the row above reaches this one. */
+    via?: string
+    /** 1 to 3 boxes. */
+    boxes: FlowNode[]
+  }[]
+  /** The drawing in words, for the Markdown twin and screen readers. */
+  alt: string
 }
 
 /**
@@ -52,7 +67,7 @@ export type ProjectPage = {
   /** The real thing, in 3 steps at most. */
   shots: Shot[]
   /** For a reader who builds such things: 1 drawing and 3 points at most. */
-  how?: { figure: Diagram; points: { term: string; text: string }[] }
+  how?: { flow: Flow; points: { term: string; text: string }[] }
   /** What Loki did, and a result that can be checked. */
   part?: string
 }
