@@ -264,8 +264,10 @@ void main() {
   vec4 far = texture(uFar, vUv);
   // The corners' text sits on the top and bottom lines: less light there.
   float light = uShot.w * uIn * mix(0.3, 1.0, smoothstep(36.0, 170.0, min(p.y, uSize.y - p.y)));
-  // Beside the column the light is free; on it, the text comes first.
-  if (uColumn > 0.0) light *= mix(0.55, 1.0, max(uHome, smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5))));
+  // Beside the column the light is free; on it, the text comes first. A
+  // phone's column is the whole screen.
+  float text = (1.0 - uHome) * (uColumn > 0.0 ? 1.0 - smoothstep(uColumn - 60.0, uColumn + 120.0, abs(p.x - uSize.x * 0.5)) : 1.0);
+  if (uColumn > 0.0) light *= 1.0 - 0.45 * text;
   float strength = 1.0;                // of the grain
   vec3 page;
 
@@ -290,8 +292,9 @@ void main() {
       page = mix(page, lit, ink * 0.94 * uIn);
       drawn = 1.0;
     }
-    // Grain belongs to the light: none reaches the dark page.
-    strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.0, 1.0);
+    // Grain belongs to the light: the dark page keeps just enough to hide the
+    // steps of a slow gradient.
+    strength = clamp(drawn + smoothstep(0.0, 0.5, max(far.a, glow.a)) + smoothstep(0.02, 0.4, reach), 0.26, 1.0);
   } else {
     // Fog in the dark, moving slower than anyone notices.
     vec2 f = p / shorter;
@@ -340,9 +343,13 @@ void main() {
   }
 
   if (uFlat > 0.0) { page = vec3(uFlat); strength = 1.0 / mix(0.7, 1.0, uHome); }
+  // However the star turns, the light behind text stays under a ceiling that
+  // keeps the dimmest text above 4.5:1.
+  float lum = max(dot(page, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+  if (uFlat == 0.0) page *= mix(1.0, 0.16 * (1.0 - exp(-lum / 0.16)) / lum, text);
   float l = clamp(dot(page, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
   float n = (texture(uGrain, p / (TILE * uGrainSize) + uShift).r - 0.5) * 6.375;
-  page += n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.22 + 2.8 * l * (1.0 - l)) / 255.0;
+  page += n * uGrainScale * strength * mix(0.7, 1.0, uHome) * (0.48 + 2.1 * l * (1.0 - l)) / 255.0;
   color = vec4(clamp(page, 0.0, 1.0), 1.0);
 }`
 
