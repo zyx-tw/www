@@ -13,6 +13,8 @@ const KEY = "film-take"
  * for the tab as links carry no query; `?film=off` leaves it.
  */
 export function filmTake(): Take | null {
+  // Other trials live under /dev, and are judged on the plain site.
+  if (window.location.pathname.startsWith("/dev/")) return null
   try {
     const asked = new URLSearchParams(window.location.search).get("film")
     if (asked !== null) {
@@ -56,6 +58,7 @@ export function FilmLayer() {
   const filmRef = useRef<Film | null>(null)
   const [take, setTake] = useState<Take | null>(null)
   const reducedMotion = useReducedMotion()
+  const trial = pathname.startsWith("/dev/")
   const latest = useRef({ pathname, reducedMotion })
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export function FilmLayer() {
     setTake(now)
     if (now) document.documentElement.dataset.film = now
     else delete document.documentElement.dataset.film
-  }, [])
+  }, [trial])
 
   useEffect(() => {
     const canvas = canvasRef.current
