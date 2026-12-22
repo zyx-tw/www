@@ -8,6 +8,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { fontVariables } from "@/lib/fonts"
 
 import { SiteJsonLd } from "@/components/json-ld"
+import { FilmLayer } from "@/components/film-layer"
 import { HomeMark } from "@/components/home-mark"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
@@ -90,6 +91,7 @@ export default async function RootLayout({
           <MotionProvider>
             <TvStatic />
             <MapSky />
+            <FilmLayer />
             <HomeMark />
             <SiteWindows>
               <SiteHeader projectNames={PROJECT_NAMES} />

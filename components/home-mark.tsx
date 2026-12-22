@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import type { SceneV1 } from "@/lib/3d"
 
 import { LEAVE_EVENT, OUT } from "@/components/page-decode"
+import { filmTake } from "@/components/film-layer"
 import type { AsciiMark } from "@/lib/ascii-mark"
 import sceneFile from "@/lib/home-scene.json"
 import { glyphFont } from "@/lib/glyph-grid"
@@ -80,7 +81,8 @@ export function HomeMark() {
   useEffect(() => {
     shown.current = home
     const canvas = ref.current
-    if (!canvas) return
+    // www-dev only (#294): a film take draws the star itself.
+    if (!canvas || filmTake()) return
     const existing = markRef.current
     if (existing) {
       if (!home) return existing.stop()
@@ -161,6 +163,7 @@ export function HomeMark() {
     <canvas
       ref={ref}
       aria-hidden
+      data-slot="home-mark"
       className={cn(
         // The background is for Safari, which tints its bars from a fixed
         // element at the top: a clear canvas turned them black.
