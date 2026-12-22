@@ -42,6 +42,8 @@ const words = () => {
     const style = getComputedStyle(element)
     if (!node.data.trim() || style.visibility === "hidden") continue
     if (element.closest(".sr-only,[hidden],script,style,canvas")) continue
+    // A filled button has its own ground, not the film.
+    if (element.closest("[data-slot=button]")) continue
     // A tint of the text's own, outermost first.
     const tints = []
     for (let up = element; up !== document.body; up = up.parentElement)
