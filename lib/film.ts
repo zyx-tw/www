@@ -307,7 +307,7 @@ void main() {
   }
   // No grain behind text is lighter than its contrast allows.
   float peak = dot(pow(max(page, 0.0), vec3(2.2)), vec3(0.2126, 0.7152, 0.0722));
-  page *= mix(1.0, pow(min(1.0, 0.021 / max(peak, 1e-6)), 1.0 / 2.2), text);
+  page *= mix(1.0, pow(min(1.0, 0.018 / max(peak, 1e-6)), 1.0 / 2.2), text);
   // The dark has no grain to hide the steps between two shades: a still
   // dither of one step does, too faint to see.
   page += (texelFetch(uNoise, ivec2(gl_FragCoord.xy) & (NOISE_SIDE - 1), 0).rgb - 0.5) * 1.6 / 255.0;
