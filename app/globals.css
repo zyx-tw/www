@@ -3,8 +3,8 @@
 /*
  * www.zyx.tw is black, one theme only: #000 under off-white text (#ededed,
  * softer than pure white for long reading). The gutter (20px on a phone, 32px
- * from lg up) and the text rhythm come from ui.zyx.tw's layout. The `dark` class on <html> (layout.tsx)
- * gives the home mark its bright colors and its glow.
+ * from lg up) and the text rhythm come from ui.zyx.tw's layout. The `dark`
+ * class is on <html> (layout.tsx).
  */
 :root {
   --background: #000;
@@ -78,6 +78,18 @@
  */
 [data-slot="card-stage"] {
   background: #1c1c1c;
+}
+
+/*
+ * No scrollbar: nothing can be drawn in the strip a page keeps for one, so
+ * the film would stop short of the right edge. The page scrolls as before,
+ * and the column stays put whether a page scrolls or not.
+ */
+html {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
 }
 
 /*

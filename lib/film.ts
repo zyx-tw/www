@@ -490,7 +490,9 @@ export class Film {
       frame === this.grainFrame
     )
       return
-    const dt = Math.min(0.1, (now - this.last) / 1000)
+    // The fade keeps its time where frames are slow.
+    const gone = (now - this.last) / 1000
+    const dt = Math.min(0.1, gone)
     this.last = now
     if (frame !== this.grainFrame && this.motion) {
       this.grainFrame = frame
@@ -502,7 +504,7 @@ export class Film {
     for (const key of ["x", "y", "size", "light"] as const)
       this.shot[key] += (want[key] - this.shot[key]) * ease
     this.home += ((this.view === "home" ? 1 : 0) - this.home) * ease
-    this.shown = this.motion ? Math.min(1, this.shown + dt / 0.9) : 1
+    this.shown = this.motion ? Math.min(1, this.shown + gone / 0.9) : 1
     if (this.motion) this.time += dt
     const rate = Math.hypot(...this.spin)
     if (!this.drag) {
@@ -635,6 +637,10 @@ export class Film {
       u("uGrainSize"),
       width < 640 ? GRAIN.size.phone : GRAIN.size.screen
     )
+    gl.uniform1f(u("uHome"), this.home)
+    this.paint(u)
+    const { fill } = this.palette
+    gl.uniform3f(u("uTint"), ...(fill[0].map((v) => 0.01 + v * 0.05) as Vec3))
     gl.uniform1f(u("uFlat"), this.flat)
     // The column's three widths (lib/layout.ts); a phone's fills the screen,
     // and its shots are dimmer already.

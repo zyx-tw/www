@@ -77,7 +77,7 @@ export default async function RootLayout({
       // one gutter from the window's edge on every page. `dark`: the site is
       // black (app/globals.css).
       className={cn(
-        "dark [scrollbar-gutter:stable] antialiased",
+        "dark antialiased",
         fontVariables,
         "font-sans"
       )}
